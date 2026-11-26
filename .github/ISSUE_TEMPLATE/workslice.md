@@ -18,4 +18,4 @@ title: "[Pnn-Snn] "
 
 ## Verification
 
-<!-- Steps or commands, fixtures, environment, failure/recovery cases and required evidence. Identify any integrated phase gate owned here. -->
+<!-- Steps or commands, fixtures, environment, failure/recovery cases and required evidence. If this slice owns a phase gate, name its known-bad control, expected failure and measurement scope where applicable. -->
