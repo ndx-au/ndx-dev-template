@@ -50,3 +50,7 @@ Append exactly one entry for each meaningful session, including partial work, de
 - Milestone work uses `.progress/milestone/M###.###.descriptor.md` with a three-digit sequence per milestone, starting at 001.
 - General work uses `.progress/general/G######.descriptor.md`. Repairs use `.progress/fixes/F######.descriptor.md`. Each prefix has its own six-digit sequence starting at 000001.
 - Scan the relevant counter and take the next number. Keep entries tracked and immutable. Record corrections in a new entry.
+
+## CI runner selection
+
+Default to ephemeral GitHub-hosted runners (for example `ubuntu-latest`) with least-privilege permissions (`contents: read` and `persist-credentials: false`), especially for public repositories and untrusted pull requests. If a developer instantiates a private repository from this template and wants to use private or self-hosted runners, implementing and configuring those runners (routing, access controls, and isolation) is the responsibility of that repository's maintainers per internal operations policy. Use the manual [CI runner check](.github/workflows/ci.yml) to verify runner assignment.
