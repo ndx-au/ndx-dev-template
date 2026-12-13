@@ -54,7 +54,7 @@ Copy canonical template assets from the verified `ndx-au/ndx-dev-template` revis
 
 ## 4. Verify global skills or install missing skills into the project
 
-List every skill directory present under `<latest-template>/.agents/skills/` (for example `ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-normalize`, `ndx-dev-overhaul`, plus any newer upstream skills):
+List every skill directory present under `<latest-template>/.agents/skills/` (for example `ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-qa`, `ndx-dev-normalize`, `ndx-dev-overhaul`, plus any newer upstream skills):
 
 1. Check global user-profile / active-harness skill locations (`~/.agents/skills`, `~/.codex/skills`, `~/.claude/skills`, `~/.cursor/skills`, `~/.gemini/skills`, `~/.gemini/antigravity-cli/skills`).
 2. For any skill **not** installed globally (or already tracked locally under `.agents/skills/` in the target repo), copy the latest upstream version from `<latest-template>/.agents/skills/<skill>/` into `<repo>/.agents/skills/<skill>/`.

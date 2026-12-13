@@ -1,6 +1,6 @@
 # NDX Development Template
 
-A language- and editor-agnostic repository template for taking a product brief through a phased roadmap, issue-backed workslices, independent phase-exit verification with known-bad controls, and append-only session history ([`dotProgress`](.progress/README.md)). It ships with a complete suite of agent workflow skills covering greenfield delivery, autonomous roadmap orchestration, and legacy repository modernization.
+A language- and editor-agnostic repository template for taking a product brief through a phased roadmap, issue-backed workslices, independent phase-exit verification with known-bad controls, and append-only session history ([`dotProgress`](.progress/README.md)). It ships with a complete suite of agent workflow skills covering greenfield delivery, autonomous roadmap orchestration, post-run QA, and legacy repository modernization.
 
 > **Using this template for a new project?** Replace this overview with your project's purpose, architecture, and contributor entry points once initialized—keep links to [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [.progress/README.md](.progress/README.md), and the `dotProgress` attribution notice at the bottom.
 
@@ -24,14 +24,15 @@ A language- and editor-agnostic repository template for taking a product brief t
 
 ## Workflow Skills
 
-All six NDX workflow skills live under [`.agents/skills/`](.agents/skills/) and resolve paths, git remotes, and GitHub destinations from the **active project repository**, so they work identically whether installed globally (e.g. `~/.agents/skills/`) or kept inside a repository.
+All seven NDX workflow skills live under [`.agents/skills/`](.agents/skills/) and resolve paths, git remotes, and GitHub destinations from the **active project repository**, so they work identically whether installed globally (e.g. `~/.agents/skills/`) or kept inside a repository.
 
 | Skill | Invocation | Purpose | Key behavior & outputs |
 | --- | --- | --- | --- |
 | [`ndx-compose-workslices`](.agents/skills/ndx-compose-workslices/SKILL.md) | `$ndx-compose-workslices P00` | Plan & map a phase's workslices | Splits an existing roadmap phase into independently verifiable `Pnn-Snn` GitHub issues using the [workslice template](.github/ISSUE_TEMPLATE/workslice.md), assigns every deliverable and exit gate, maps URLs/dependencies into `ROADMAP.md`, and refreshes `ROADMAP.state.json`. |
-| [`ndx-phase-exec`](.agents/skills/ndx-phase-exec/SKILL.md) | `$ndx-phase-exec P00` | Execute slices or fix audit findings | Enforces preflight guards (`ROADMAP.md`, exact phase ID, composed issues). Executes open slices in dependency order (or resolves `[ ] Fnn` items in `phase-fix-Pxx.md`), verifies through the real entry point with known-bad controls, records evidence on issues, refreshes `ROADMAP.state.json`, and logs `dotProgress`. Preserves reviewer independence by leaving gate-review slices for `ndx-verify-phase`. |
+| [`ndx-phase-exec`](.agents/skills/ndx-phase-exec/SKILL.md) | `$ndx-phase-exec P00` | Execute slices or fix phase findings | Enforces preflight guards (`ROADMAP.md`, exact phase ID, composed issues). Executes open slices in dependency order (or resolves `[ ] Fnn` items in `phase-fix-Pxx.md`), verifies through the real entry point with known-bad controls, records evidence on issues, refreshes `ROADMAP.state.json`, and logs `dotProgress`. Preserves reviewer independence by leaving gate-review slices for `ndx-verify-phase`. |
 | [`ndx-verify-phase`](.agents/skills/ndx-verify-phase/SKILL.md) | `$ndx-verify-phase P00` | Independent phase-exit audit | Audits another agent's completed phase from scratch without silently patching production code. Reproduces builds, tests, acceptance criteria, and known-bad controls; creates/iterates `phase-fix-Pxx.md` and reopens defective issues on `NEEDS_FIXES`, or deletes `phase-fix-Pxx.md`, reconciles `ROADMAP.state.json`, and logs `dotProgress` on `PHASE_CLEAN`. |
 | [`ndx-dev-full-auto`](.agents/skills/ndx-dev-full-auto/SKILL.md) | `$ndx-dev-full-auto` *(explicit only)* | Autonomous full-roadmap delivery | Enters Goal Mode and coordinates fresh subagents through `compose → exec → independent verify` across all roadmap phases. Caps `phase-fix-Pxx.md` repair loops at 2 fix passes per phase, advances around external/unmet blockers without weakening verification integrity, and writes `full-auto-exit.md` with all unresolvable blockers at exit. |
+| [`ndx-dev-qa`](.agents/skills/ndx-dev-qa/SKILL.md) | `$ndx-dev-qa` | Audit the finished project across phases | Checks PRD outcomes, design decisions, blocker workarounds, test integrity and operational behavior. Writes `docs/qa-report.md` and a General `dotProgress` entry, then asks before roadmap changes. |
 | [`ndx-dev-normalize`](.agents/skills/ndx-dev-normalize/SKILL.md) | `$ndx-dev-normalize` | Migrate a legacy repo to `ndx-dev` | Checks `ndx-au/ndx-dev-template` for upstream updates, strips competing context-engineering scaffolds while preserving real technical facts, installs `dotProgress` and template files, copies any missing skills not installed globally, and confirms zero-conflict agent adoption. |
 | [`ndx-dev-overhaul`](.agents/skills/ndx-dev-overhaul/SKILL.md) | `$ndx-dev-overhaul` | Technical & viability overhaul audit | Runs `ndx-dev-normalize`, audits build/test/security/architecture health, researches external alternatives for an opinionated build-vs-adopt critique, writes `docs/overhaul-audit.md` + `dotProgress`, then stops to ask whether to generate/update `ROADMAP.md` or hold/adopt/archive. |
 
@@ -52,6 +53,7 @@ flowchart LR
 
 - **Legacy repos:** start with `$ndx-dev-normalize` (workflow adoption) or `$ndx-dev-overhaul` (normalize + viability audit before generating or updating `ROADMAP.md`).
 - **End-to-end autonomous runs:** invoke `$ndx-dev-full-auto` explicitly (it sets `disable-model-invocation: true` so agents never trigger full-auto mode unprompted).
+- **Post-run QA:** After `$ndx-dev-full-auto` finishes (including `PARTIAL_WITH_BLOCKERS`) or every phase has a documented terminal outcome, run `$ndx-dev-qa` with a fresh, higher-reasoning reviewer. Keep the report standalone or approve all or selected findings for new phases. Resume with `$ndx-compose-workslices Pxx` for the next eligible phase.
 
 ---
 
@@ -64,7 +66,7 @@ flowchart LR
 | `ROADMAP.state.json` | Derived reconciliation snapshot generated once the first real workslice issue mappings exist |
 | [.github/ISSUE_TEMPLATE/workslice.md](.github/ISSUE_TEMPLATE/workslice.md) | Standard GitHub issue template for workslices (Outcome, Scope & dependencies, Acceptance criteria, Verification) |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Lightweight manual `workflow_dispatch` CI runner check (defaults to `ubuntu-latest`) |
-| [.agents/skills/](.agents/skills/) | Six NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-normalize`, `ndx-dev-overhaul`) |
+| [.agents/skills/](.agents/skills/) | Seven NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-qa`, `ndx-dev-normalize`, `ndx-dev-overhaul`) |
 | [.progress/README.md](.progress/README.md) | Append-only session log specification (`milestone/`, `general/`, `fixes/`) |
 
 ---
