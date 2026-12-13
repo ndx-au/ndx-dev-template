@@ -26,6 +26,39 @@ Classify suites as safe in available isolation, requiring a disposable privilege
 
 Use a disposable guest or sandbox with a writable scratch area, isolated home and caches, no host write access, inherited credentials, agent sockets, live backend or production network. A temporary home alone is insufficient. Mount reviewed dependencies read-only and record provenance warnings. Prefer a disposable clone with verified submodules and LFS content where required. A source archive omits Git metadata and may omit required content.
 
+Preflight the interpreter, tools and versions, subprocess PATH, build backend, dependency sources, editable paths, scratch directories and Git requirements. Check logs for the actual validator invocation and exit. Give each skipped validator its own row and rerun safely where possible. Record missing tool → approved input restored → same stage rerun at unchanged SHA, including any remaining setup failures.
+
+### Linux example
+
+For a reviewed Python tree requiring only the standard library, run from the target root with a pinned full SHA. Use only where Bubblewrap and the listed read-only system paths are approved. Check the export for required content. Adapt the command to the actual project.
+
+```sh
+set -eu
+scratch=$(mktemp -d)
+git archive --format=tar "$sha" > "$scratch/source.tar"
+mkdir "$scratch/src"
+tar -xf "$scratch/source.tar" -C "$scratch/src"
+isolated() {
+  env -i PATH=/usr/bin:/bin bwrap --unshare-all --die-with-parent \
+    --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
+    --proc /proc --dev /dev --tmpfs /tmp --setenv HOME /tmp \
+    --bind "$scratch/src" /work --chdir /work "$@"
+}
+isolated python3 -I --version
+isolated python3 -B -m unittest discover
+```
+
+Inspect discovery first. If isolation or preflight fails, stop execution until safe. Remove only your own scratch after capturing redacted results. Never mount a developer home to satisfy missing dependencies.
+
+## Coverage check
+
+Maintain the registers in memory and summarize them in the report. Keep the two-output limit.
+
+1. Partition mapped IDs into open, closed and unknown. Check unique IDs, page boundaries and comment totals. Missing pages stay unknown. For each closure read the body and full thread, retaining earlier substantive links through trailing acknowledgements. Flag later retractions even if the state remains closed.
+2. Partition closed IDs into fully reviewed, partially sampled and untouched. Require all three counts to sum to known closures with no overlap. Full review requires a judgment on every criterion and applicability at HEAD. Explicitly flag absent or invalid proof. A hash, pass marker or latest excerpt alone never qualifies. Missing proof and missing review are distinct.
+3. Count independently reproduced claims separately from reviewed criteria. Match every decisive gate to its required layer, positive evidence and adverse observation. Partition gates into exercised at required layer with both cases, lower-level substitutes only, partial and unexercised. Check unique IDs against the roadmap. List gaps in compact ranges. Never sum experiment references as unique executions.
+4. Continue feasible work. Surface remaining gaps, causes and verdict impact in the summary. A known defect can settle the product verdict early. Missing material internal proof prevents a pass. An external-only verdict still requires affirmative evidence for every external constraint.
+
 ## Controls and interpretation
 
 | Exercise in disposable inputs | Check at the real decision point |
@@ -36,7 +69,14 @@ Use a disposable guest or sandbox with a writable scratch area, isolated home an
 | Cached developer setup then clean runner | No personal identity or cache prerequisite. |
 | Dependency absent then restored | Fallback stays isolated and relinquishes control when real service returns. |
 
-For each control record the defect it should catch, expected and observed failure, and whether the assertion ran. Preserve independent operator requirements. Give workload, environment, measurement boundaries and thresholds for quantitative claims.
+Trace actor, tenant, clock, budget, destination and permissions from registration to consumer. Note what fixtures injected and which hooks were bypassed. Challenge a constant success response with an independent observer. For example:
+
+- Put the only match immediately beyond a full first page. Compare the operator result and truncation indicator with a known inventory and request log.
+- For races, overlap independent writers and inspect durable effects. Sequential reopen tests support persistence only. Check actual event order and clock bounds before drawing timing conclusions.
+- Observe the receiver, rendered content, operating system or independent usage counter. A model reporting zero activity establishes only its own output.
+- Supply a valid simulated prerequisite through normal registration, then withdraw it. Keep production guards intact. Separate a missing positive branch from unavailable live acceptance. Missing owner evidence stays unverified.
+
+Count an adverse case as exercised only when the relevant input or state actually changed and the decision point was observed. Distinguish a rerun of an existing control from one authored during QA. For each control record the defect it should catch, expected and observed failure, and whether the assertion ran. Preserve independent operator requirements. Give workload, environment, measurement boundaries and thresholds for quantitative claims.
 
 ## Report template
 
@@ -47,20 +87,28 @@ Replace placeholders. Use one row per phase, one per blocker or deferred item an
 
 - **Audited UTC** <timestamp> · **Revision** <full SHA> (<branch>)
 - **full-auto-exit.md outcome** <verbatim or absent> · **Scope** <eligibility, start..end, subsequent changes, exclusions>
+- **Audit coverage** <complete within declared scope / partial with listed gaps / override> · **Prior involvement** <role and independent challenge>
 - **QA verdict** <verdict> · **Open** <Critical / Major / Minor / Improvement counts>
 
 ## Executive summary
-<What worked, where delivery cut corners, user impact, uncertainty and decision.>
+<Verdict, coverage, sampled and untouched IDs, substitute or missing gates, live limits, user impact and decision.>
 
 ## Coverage
 <Collection UTC, destinations, snapshot freshness and exceptions by ID. For issues and comments separately give fetched, compared and reviewed counts with denominators or unknown.>
+
+- Mapped <total> = <open> + <closed> + <unknown>. Closed <total> = <fully reviewed> + <sampled> + <untouched>.
+- Gates <total> = <both cases at required layer> + <substitute only> + <partial at required layer> + <unexercised>.
+- Independently reproduced claims <count / total>. Unique experiments <existing reruns> + <new probes>.
+
+| Closure ID, state, updated UTC, comment count | Criterion → tested SHA, observation and evidence link | Changes through HEAD and applicability | Review status, rerun and observer or gap |
+| --- | --- | --- | --- |
 
 | Phase and outcome | Entry point | Strongest positive evidence | Control | Blind spot and issue | QA assessment |
 | --- | --- | --- | --- | --- | --- |
 
 ## Findings by severity
 ### Critical
-- **QA-01 — <title>** · <lens and status> · <grade and citation> · <supported expectation, observation, impact> · <remedy and regression check>
+- **QA-01 — <title>** · <lens and status> · <grade, layer, citation and experiment ID> · <supported expectation, observation, impact> · <remedy and regression check>
 ### Major
 ### Minor
 ### Improvement
@@ -69,20 +117,27 @@ Replace placeholders. Use one row per phase, one per blocker or deferred item an
 | IDs and affected gates | Constraint and owner | Basis, last observed UTC, confidence | Workaround safety | Feasible internal work | Next owner, environment and measurable recheck |
 | --- | --- | --- | --- | --- | --- |
 
+## Experiment index
+- E01 · <claim, SHA, layer, actual entry point and bypasses> · <existing rerun or new probe> · <dependencies, fixture recipe and scale, exact commands or steps> · <positive and changed input, expected vs actual> · <observer, grade and limits>
+
 ## Verification and test integrity
 - Hosted <SHA, event, workflow, job, attempt, step, result, URL and redacted diagnostic>
 - Local <isolation, tools, command, inputs, exit status, warnings, skipped IDs and reasons>
 - Comparison <test IDs, setup vs assertion, divergence, misleading coverage and limits on causal claims>
 
-| Gate | Positive result | Known-bad input | Expected vs observed | Evidence grade and gap |
+| Gate and required layer | Positive result and E ID | Known-bad input and E ID | Expected vs observed | Grade, actual layer and gap |
 | --- | --- | --- | --- | --- |
 
 ## Recommended remediation and improvement themes
 1. <phase outcome and workslice groups> — <QA IDs, impact, effort, dependencies and acceptance>
 
 ## Finding history
-<QA ID, prior audited revision, resolution proof and any recurrence>
+<QA ID and previous claim, audited and fixing SHAs, positive and adverse reruns, applicability at HEAD and recurrence>
 ```
+
+Write each Major/Critical recipe so a second reviewer can recreate the inputs without the conversation, private logs or scratch paths. Use synthetic values and specify working directory, versions and expected observable effect. Label layers such as static, unit, fixture, process, installed host, hosted CI or live. Grade a downstream inference separately from a reproduced adapter behavior.
+
+For grouped findings, assign QA-03a, QA-03b and so on with distinct resolution tests. Count parents once by severity and report remaining children separately. Keep the parent open until every child is reverified. A plan or issue closure cannot resolve a finding by itself.
 
 Repeat the finding format under each severity. Critical means severe harm, Major a broken outcome or invariant, Minor a limited defect and Improvement an optional gain. State which supported contract is affected.
 
