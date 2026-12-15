@@ -6,6 +6,28 @@ A language- and editor-agnostic repository template for taking a product brief t
 
 ---
 
+## Multiple roadmaps
+
+Use one map per session. These examples assume the named directories contain a ROADMAP.md.
+
+```text
+$ndx-dev-full-auto map:sleepi
+$ndx-dev-full-auto map:products/ops-mon from P03
+$ndx-compose-workslices map:sleepi P03
+$ndx-phase-exec map:sleepi P03
+$ndx-verify-phase map:sleepi P03
+$ndx-dev-qa map:sleepi
+$ndx-dev-normalize map:sleepi
+$ndx-dev-overhaul map:sleepi
+$dotprogress map:sleepi
+```
+
+Paths are literal and relative to the target Git worktree, independent of the invoking directory. Omit the selector for the existing default workflow. Create the directory and roadmap before targeting a new map. There is no basename search. Pass the selector to every child and resume. Root and nested instructions apply together.
+
+For two concurrent sessions use distinct branches in separate worktrees. Each owns one map, its product changes, state, decisions, progress, fix files, QA and exit report. Coordinate shared crates and lockfiles with a single integration writer. New issue titles begin with the exact selector and local ID, for example `[map:sleepi] [P03-S01]`. Use explicit repository and issue links for cross-map dependencies. Root and sibling issues cannot satisfy a local ID by coincidence.
+
+The [resolver](.agents/skills/ndx-dev-full-auto/scripts/resolve_map.py) prints a JSON scope and remaining arguments from the target checkout. Run it with Python 3 and the invocation arguments. The same rules are embedded in each skill for standalone installs. It selects paths only. Writers must still validate destinations, ownership and issue identity. Run `python3 -m unittest discover -s tests` to check selection and skill consistency.
+
 ## Quick Start
 
 ### Start a new project from this template

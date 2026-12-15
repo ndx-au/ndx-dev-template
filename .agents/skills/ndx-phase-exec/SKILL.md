@@ -5,13 +5,22 @@ description: Execute composed GitHub workslices for a named roadmap phase (first
 
 # Execute workslices for a roadmap phase
 
+## Select the roadmap before any other step
+
+Accept one optional standalone `map:<path>` anywhere in the invocation. Remove it before parsing the remaining arguments. Without it preserve the original single-roadmap workflow. With it the following rules override all default paths and repository-wide actions below.
+
+1. Resolve from the target Git worktree top level, even when invoked in a subdirectory or installed globally. `map:sleepi` selects `sleepi/ROADMAP.md`, `map:sub/folder` selects `sub/folder/ROADMAP.md`. Require an existing regular roadmap. Each slash-separated component must match `[A-Za-z0-9_-][A-Za-z0-9_.-]*` exactly, including case. Reject duplicates, conflicting explicit paths, symlinks, nested checkouts, missing maps and escapes before writes. Never search or fall back to root. Revalidate output paths and scope after switching worktrees or resuming.
+2. Read root and applicable nested instructions. Keep Git, remotes, issue destination, shared templates and workspace tooling at repository scope. Resolve PRD, roadmap, state and its hash, decisions, .progress counters, fix ledgers, audits, QA, feedback and exit reports under the selected directory. Include the exact selector in reports, goals, handoffs and every child skill invocation, including retries and reviews. Stop if a child cannot honor it.
+3. Scope traversal, eligibility, counts, evidence and issue mutations to that map. Use `[map:sleepi] [P00-S01]` style titles with the actual selector. Match the complete map and ID, never a bare phase or a substring. Root runs exclude tagged submap issues. Verify legacy mappings by explicit URL and ownership before adoption. Treat sibling dependencies as read-only links.
+4. Give concurrent writers distinct worktrees and branches, one writer per map. Check active ownership before starting. Stage explicit owned paths only. Coordinate shared files separately. Never reset, stash or publish another session's changes. Run product checks from the appropriate workspace with explicit package targets.
+
 Example invocation: `$ndx-phase-exec P00` or `$ndx-phase-exec P02`. Resolve paths, git state, and the GitHub destination from the **project being executed**, even when this skill is installed globally.
 
 ## 1. Mandatory preflight guards (stop on failure)
 
 Check these in order before modifying files, branches, or issues:
 
-1. **Project-root roadmap check:** Verify `ROADMAP.md` exists at the repository root. If `ROADMAP.md` is missing from the project root, **stop immediately** and report that no roadmap was found. Do not invent or search elsewhere for a substitute unless the user explicitly provides one.
+1. **Project-root roadmap check:** Verify `ROADMAP.md` exists at the selected workflow root (repository root by default). If `ROADMAP.md` is missing from the selected workflow root, **stop immediately** and report that no roadmap was found. Do not invent or search elsewhere for a substitute unless the user explicitly provides one.
 2. **Phase ID check:** Require an explicit phase ID argument (for example `P00`, `P02`). Match the exact phase ID at its phase definition heading in `ROADMAP.md` (a mention in a dependency, table, example, or placeholder like `Pnn` does not qualify). If no phase ID was given or the phase definition is not found in `ROADMAP.md`, **stop immediately** and report the missing or unknown phase ID.
 3. **Built workslices check:** Inspect `<PHASE>`'s `Workslice mappings` section in `ROADMAP.md` and live GitHub issues in the resolved destination repository for mapped `<PHASE>-Snn` workslices:
    - If **no built/mapped workslices** exist for `<PHASE>`:
@@ -27,8 +36,8 @@ Once all three guards pass:
 2. Confirm repository git state, branch/PR policy, effective NDX Agent author/committer identity and SSH signing (`agents@ndx.video`), and GitHub CLI identity (`ndx-agent` where configured; never fall back to a personal account). Check the effective shell `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and signing configuration, not just `git config user.*`: shell overrides can make the configured personal identity misleading.
 3. Perform a complete live fetch of all mapped `<PHASE>-Snn` issues (state, state reason, body, comments, dependencies). Check whether predecessor phase gates are satisfied; if unmet prerequisites block specific slices, record the blocker clearly rather than ignoring it.
 4. Detect execution mode:
-   - **First run (default — no `phase-fix-<PHASE>.md` at repo root):** Execute open `<PHASE>-Snn` workslices in topological dependency order starting from the earliest eligible slice.
-   - **Fix pass (`phase-fix-<PHASE>.md` present at repo root):** Prioritize resolving every open `[ ] Fnn` finding in `phase-fix-<PHASE>.md` on the affected slice(s). Reproduce each finding first, fix the root cause, re-run affected tests and known-bad controls, and post resolution evidence on the open/reopened issue. Do **not** delete `phase-fix-<PHASE>.md` — `ndx-verify-phase` independently verifies fixes and handles deletion.
+   - **First run (default — no `phase-fix-<PHASE>.md` at the selected workflow root):** Execute open `<PHASE>-Snn` workslices in topological dependency order starting from the earliest eligible slice.
+   - **Fix pass (`phase-fix-<PHASE>.md` present at the selected workflow root):** Prioritize resolving every open `[ ] Fnn` finding in `phase-fix-<PHASE>.md` on the affected slice(s). Reproduce each finding first, fix the root cause, re-run affected tests and known-bad controls, and post resolution evidence on the open/reopened issue. Do **not** delete `phase-fix-<PHASE>.md` — `ndx-verify-phase` independently verifies fixes and handles deletion.
 
 ## 3. Execute and verify workslices
 

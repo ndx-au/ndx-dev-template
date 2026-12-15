@@ -6,13 +6,24 @@ disable-model-invocation: true
 
 # Autonomous full-roadmap delivery (`full-auto`)
 
+## Select the roadmap before any other step
+
+Accept one optional standalone `map:<path>` anywhere in the invocation. Remove it before parsing the remaining arguments. Without it preserve the original single-roadmap workflow. With it the following rules override all default paths and repository-wide actions below.
+
+1. Resolve from the target Git worktree top level, even when invoked in a subdirectory or installed globally. `map:sleepi` selects `sleepi/ROADMAP.md`, `map:sub/folder` selects `sub/folder/ROADMAP.md`. Require an existing regular roadmap. Each slash-separated component must match `[A-Za-z0-9_-][A-Za-z0-9_.-]*` exactly, including case. Reject duplicates, conflicting explicit paths, symlinks, nested checkouts, missing maps and escapes before writes. Never search or fall back to root. Revalidate output paths and scope after switching worktrees or resuming.
+2. Read root and applicable nested instructions. Keep Git, remotes, issue destination, shared templates and workspace tooling at repository scope. Resolve PRD, roadmap, state and its hash, decisions, .progress counters, fix ledgers, audits, QA, feedback and exit reports under the selected directory. Include the exact selector in reports, goals, handoffs and every child skill invocation, including retries and reviews. Stop if a child cannot honor it.
+3. Scope traversal, eligibility, counts, evidence and issue mutations to that map. Use `[map:sleepi] [P00-S01]` style titles with the actual selector. Match the complete map and ID, never a bare phase or a substring. Root runs exclude tagged submap issues. Verify legacy mappings by explicit URL and ownership before adoption. Treat sibling dependencies as read-only links.
+4. Give concurrent writers distinct worktrees and branches, one writer per map. Check active ownership before starting. Stage explicit owned paths only. Coordinate shared files separately. Never reset, stash or publish another session's changes. Run product checks from the appropriate workspace with explicit package targets.
+
+Use the bundled scripts/resolve_map.py from the target checkout when available (pass the original argument tokens). Require successful resolution. For example, propagate `map:sleepi from P03` as `map:sleepi P03` to composition, execution and verification. Keep fix-pass counts and final reconciliation per map.
+
 Example invocation: `$ndx-dev-full-auto` or `$ndx-dev-full-auto from P01`. Resolve paths, git state, and the GitHub destination from the **project being delivered**, even when this skill is installed globally.
 
-You act as the **autonomous coordinator**. Drive the entire repository roadmap as far as possible using fresh subagents running the NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`), taking aggressive initiative around unmet dependencies and external blockers, never stalling the run, and emitting `full-auto-exit.md` at completion.
+You act as the **autonomous coordinator**. Drive the entire selected roadmap as far as possible using fresh subagents running the NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`), taking aggressive initiative around unmet dependencies and external blockers, never stalling the run, and emitting `full-auto-exit.md` at completion.
 
 ## 1. Preflight and enter Goal Mode
 
-1. **Verify project-root `ROADMAP.md`:** Confirm `ROADMAP.md` exists at the repository root and contains defined phases (`P00`, `P01`, ...). If `ROADMAP.md` is missing or contains no planned phases, **stop immediately** — do not invent a roadmap.
+1. **Verify project-root `ROADMAP.md`:** Confirm `ROADMAP.md` exists at the selected workflow root (repository root by default) and contains defined phases (`P00`, `P01`, ...). If `ROADMAP.md` is missing or contains no planned phases, **stop immediately** — do not invent a roadmap.
 2. **Load authoritative context:** Read `AGENTS.md`, the PRD, `ROADMAP.md`, `ROADMAP.state.json` (if present), `docs/decisions/`, and recent `.progress/` entries. Confirm git remote, NDX Agent commit/signing identity (`agents@ndx.video`), and GitHub CLI identity (`ndx-agent` where configured; never use a personal account).
 3. **Arm Goal Mode immediately:**
    - If the harness provides `CreateGoal` (per the `goal` skill), call `CreateGoal` **once** with a concrete objective covering full-roadmap traversal across all phases in `ROADMAP.md` using subagents (`ndx-compose-workslices` → `ndx-phase-exec` → `ndx-verify-phase`), aggressive initiative around blockers, the 2-pass cap on `phase-fix-Pxx.md`, final `ROADMAP.state.json` reconciliation, and writing `full-auto-exit.md`.
@@ -64,7 +75,7 @@ Do **not** stop the run when a slice, gate, or phase hits a blocker. Act aggress
 When the roadmap has been fully exhausted:
 
 1. Refresh `ROADMAP.state.json` from a complete live fetch of all mapped issues across all phases.
-2. Write **`full-auto-exit.md`** at the repository root containing every unresolvable blocker, deferred item, and resume instruction:
+2. Write **`full-auto-exit.md`** at the selected workflow root (repository root by default) containing every unresolvable blocker, deferred item, and resume instruction:
 
 ```markdown
 # Full-Auto Exit Report

@@ -5,13 +5,24 @@ description: Audit whole-project quality after ndx-dev-full-auto finishes (inclu
 
 # Audit delivery across the full roadmap
 
+## Select the roadmap before any other step
+
+Accept one optional standalone `map:<path>` anywhere in the invocation. Remove it before parsing the remaining arguments. Without it preserve the original single-roadmap workflow. With it the following rules override all default paths and repository-wide actions below.
+
+1. Resolve from the target Git worktree top level, even when invoked in a subdirectory or installed globally. `map:sleepi` selects `sleepi/ROADMAP.md`, `map:sub/folder` selects `sub/folder/ROADMAP.md`. Require an existing regular roadmap. Each slash-separated component must match `[A-Za-z0-9_-][A-Za-z0-9_.-]*` exactly, including case. Reject duplicates, conflicting explicit paths, symlinks, nested checkouts, missing maps and escapes before writes. Never search or fall back to root. Revalidate output paths and scope after switching worktrees or resuming.
+2. Read root and applicable nested instructions. Keep Git, remotes, issue destination, shared templates and workspace tooling at repository scope. Resolve PRD, roadmap, state and its hash, decisions, .progress counters, fix ledgers, audits, QA, feedback and exit reports under the selected directory. Include the exact selector in reports, goals, handoffs and every child skill invocation, including retries and reviews. Stop if a child cannot honor it.
+3. Scope traversal, eligibility, counts, evidence and issue mutations to that map. Use `[map:sleepi] [P00-S01]` style titles with the actual selector. Match the complete map and ID, never a bare phase or a substring. Root runs exclude tagged submap issues. Verify legacy mappings by explicit URL and ownership before adoption. Treat sibling dependencies as read-only links.
+4. Give concurrent writers distinct worktrees and branches, one writer per map. Check active ownership before starting. Stage explicit owned paths only. Coordinate shared files separately. Never reset, stash or publish another session's changes. Run product checks from the appropriate workspace with explicit package targets.
+
+Require evidence for this exact map. A root exit report or another product finishing cannot establish eligibility.
+
 Example invocation: `$ndx-dev-qa`. Resolve paths, git state, and the GitHub destination from the **project being audited**, even when this skill is installed globally.
 
 ## 1. Confirm eligibility before running checks
 
 Rebuild context from the checkout on every invocation and resume. Read `AGENTS.md`, pin remote, branch and HEAD, record dirty paths and exclude local edits from the tested revision. Require **either** route:
 
-- **Finished run.** Root `full-auto-exit.md` records repository, finish time, revisions, outcome and phase matrix for this scope. Accept `ALL_CLEAN`, `PARTIAL_WITH_BLOCKERS` or equivalent finished attempts even with every phase open. Inspect the end-to-HEAD diff. Separate reporting commits from later implementation and review the latter explicitly. Reject drafts, unrelated or superseded runs. Re-evaluate the latest scope if delivery resumed.
+- **Finished run.** Selected workflow root `full-auto-exit.md` records repository, finish time, revisions, outcome and phase matrix for this scope. Accept `ALL_CLEAN`, `PARTIAL_WITH_BLOCKERS` or equivalent finished attempts even with every phase open. Inspect the end-to-HEAD diff. Separate reporting commits from later implementation and review the latter explicitly. Reject drafts, unrelated or superseded runs. Re-evaluate the latest scope if delivery resumed.
 - **Terminal roadmap.** Without a usable exit, require real phase definitions in `ROADMAP.md`. Every phase must be verified clean, explicitly parked/deferred with rationale, or blocked/partial with documented blockers and no actionable work left. Check `ROADMAP.state.json` and live mappings. A scaffold or closed issues alone cannot qualify.
 
 If neither holds, **stop before project checks or writes**. Cite missing evidence and active phase IDs. Advise finishing `ndx-dev-full-auto` or active phases first. Offer explicit override and mark any overridden audit incomplete. QA never clears phases.

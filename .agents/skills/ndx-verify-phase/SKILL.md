@@ -5,6 +5,15 @@ description: Independently verify another agent's completed workslice execution 
 
 # Verify a completed roadmap phase
 
+## Select the roadmap before any other step
+
+Accept one optional standalone `map:<path>` anywhere in the invocation. Remove it before parsing the remaining arguments. Without it preserve the original single-roadmap workflow. With it the following rules override all default paths and repository-wide actions below.
+
+1. Resolve from the target Git worktree top level, even when invoked in a subdirectory or installed globally. `map:sleepi` selects `sleepi/ROADMAP.md`, `map:sub/folder` selects `sub/folder/ROADMAP.md`. Require an existing regular roadmap. Each slash-separated component must match `[A-Za-z0-9_-][A-Za-z0-9_.-]*` exactly, including case. Reject duplicates, conflicting explicit paths, symlinks, nested checkouts, missing maps and escapes before writes. Never search or fall back to root. Revalidate output paths and scope after switching worktrees or resuming.
+2. Read root and applicable nested instructions. Keep Git, remotes, issue destination, shared templates and workspace tooling at repository scope. Resolve PRD, roadmap, state and its hash, decisions, .progress counters, fix ledgers, audits, QA, feedback and exit reports under the selected directory. Include the exact selector in reports, goals, handoffs and every child skill invocation, including retries and reviews. Stop if a child cannot honor it.
+3. Scope traversal, eligibility, counts, evidence and issue mutations to that map. Use `[map:sleepi] [P00-S01]` style titles with the actual selector. Match the complete map and ID, never a bare phase or a substring. Root runs exclude tagged submap issues. Verify legacy mappings by explicit URL and ownership before adoption. Treat sibling dependencies as read-only links.
+4. Give concurrent writers distinct worktrees and branches, one writer per map. Check active ownership before starting. Stage explicit owned paths only. Coordinate shared files separately. Never reset, stash or publish another session's changes. Run product checks from the appropriate workspace with explicit package targets.
+
 Example invocation: `$ndx-verify-phase P00` or `$ndx-verify-phase P03 in docs/ROADMAP.md`. Resolve paths, git state, and the GitHub destination from the **project being verified**, even when this skill is installed globally.
 
 This skill audits another agent's implementation independently. Do **not** silently patch production code during verification; record defects in `phase-fix-<PHASE>.md` and on the owning GitHub issues so the implementing agent fixes them cleanly, then re-run this skill on the next pass until the phase is clean.
@@ -14,7 +23,7 @@ This skill audits another agent's implementation independently. Do **not** silen
 1. Read the project's `AGENTS.md`, authoritative PRD, requested roadmap (default `ROADMAP.md`), exact `<PHASE>` definition (for example `P00`, `P03`), relevant `docs/decisions/` ADRs, recent `.progress/` entries, and `ROADMAP.state.json` if present. If the roadmap or phase definition is missing or ambiguous, stop and report the missing input.
 2. Inspect git state (`branch`, `HEAD` SHA, uncommitted or untracked paths, remote sync, and commit author/committer/signature compliance). Record the exact reviewed revision. Flag dirty working trees or unpushed commits as findings if the executor claimed completion.
 3. Resolve the destination GitHub repository and verify `gh` identity (for NDX repos, confirm `ndx-agent` via `gh auth status` / `gh api user --jq .login` and never fall back to a personal account). Perform a complete live fetch of every mapped `<PHASE>-Snn` issue (state, state reason, updated timestamp, body, and full comments) plus open/closed issues matching `<PHASE>` to catch duplicates, unmapped work, or regressions.
-4. Check for an existing `phase-fix-<PHASE>.md` at the repository root:
+4. Check for an existing `phase-fix-<PHASE>.md` at the selected workflow root (repository root by default):
    - If absent, start **Pass 1**.
    - If present, increment the pass number and carry forward every existing finding ID (`F01`, `F02`, ...). Re-verify every previously open finding against the current revision; never drop or mark a finding fixed without fresh observed evidence. Re-spot-check previously fixed findings if touched by later commits.
 
@@ -36,7 +45,7 @@ Never trust prior agent claims, summaries, or closed issue states without reprod
 ### Case A — Any defect, missing evidence, open/reopened slice, or failed gate remains (`NEEDS_FIXES`)
 
 1. **Reconcile GitHub issues:** Reopen any prematurely closed or regressed `<PHASE>-Snn` issue and post concrete reproduction steps, reviewed commit SHA, expected vs observed output, logs, and impact. Comment on still-open slices with any new findings. Keep broken slices open.
-2. **Create or update `phase-fix-<PHASE>.md`** at the repository root using this structure (preserve stable `Fnn` IDs across passes):
+2. **Create or update `phase-fix-<PHASE>.md`** at the selected workflow root (repository root by default) using this structure (preserve stable `Fnn` IDs across passes):
 
 ```markdown
 # Phase Fix Ledger — <PHASE>
