@@ -24,7 +24,8 @@ Check these in order before modifying files, branches, or issues:
 2. **Phase ID check:** Require an explicit phase ID argument (for example `P00`, `P02`). Match the exact phase ID at its phase definition heading in `ROADMAP.md` (a mention in a dependency, table, example, or placeholder like `Pnn` does not qualify). If no phase ID was given or the phase definition is not found in `ROADMAP.md`, **stop immediately** and report the missing or unknown phase ID.
 3. **Built workslices check:** Inspect `<PHASE>`'s `Workslice mappings` section in `ROADMAP.md` and live GitHub issues in the resolved destination repository for mapped `<PHASE>-Snn` workslices:
    - If **no built/mapped workslices** exist for `<PHASE>`:
-     - **Stop execution** and ask the user whether they want you to invoke `ndx-compose-workslices` for `<PHASE>` in `ROADMAP.md`.
+     - For a delegation from an explicit `ndx-dev-full-auto` run (including a fix pass), stop before writes and return `COMPOSITION_REQUIRED` with the phase and exact selector to the root coordinator. Do not prompt or spawn a nested composer.
+     - For standalone execution, **stop execution** and ask the user whether they want you to invoke `ndx-compose-workslices` for `<PHASE>` in `ROADMAP.md`.
      - If the user approves, run `ndx-compose-workslices` for `<PHASE>` and **then stop** so the composed issues and mappings can be reviewed before execution begins.
      - If the user declines (or does not respond), stop without creating issues or modifying code.
 

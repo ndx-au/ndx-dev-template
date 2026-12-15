@@ -74,7 +74,7 @@ flowchart LR
 ```
 
 - **Legacy repos:** start with `$ndx-dev-normalize` (workflow adoption) or `$ndx-dev-overhaul` (normalize + viability audit before generating or updating `ROADMAP.md`).
-- **End-to-end autonomous runs:** invoke `$ndx-dev-full-auto` explicitly (it sets `disable-model-invocation: true` so agents never trigger full-auto mode unprompted).
+- **End-to-end autonomous runs:** invoke `$ndx-dev-full-auto` explicitly (it sets `disable-model-invocation: true` so agents never trigger full-auto mode unprompted). That invocation authorizes the required subagents for the selected run without repeated prompts. At depth one the root launches each role directly. Access controls, independent review and deployment approvals still apply.
 - **Post-run QA:** After `$ndx-dev-full-auto` finishes (including `PARTIAL_WITH_BLOCKERS`) or every phase has a documented terminal outcome, run `$ndx-dev-qa` with a fresh, higher-reasoning reviewer. Keep the report standalone or approve all or selected findings for new phases. Resume with `$ndx-compose-workslices Pxx` for the next eligible phase.
 
 ---

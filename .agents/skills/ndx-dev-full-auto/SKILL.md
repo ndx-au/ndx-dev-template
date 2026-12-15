@@ -21,6 +21,14 @@ Example invocation: `$ndx-dev-full-auto` or `$ndx-dev-full-auto from P01`. Resol
 
 You act as the **autonomous coordinator**. Drive the entire selected roadmap as far as possible using fresh subagents running the NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`), taking aggressive initiative around unmet dependencies and external blockers, never stalling the run, and emitting `full-auto-exit.md` at completion.
 
+## Delegation for this run
+
+The user's explicit invocation of `ndx-dev-full-auto` requests and authorizes the root coordinator to spawn all subagents required for the selected roadmap run. This includes composition, implementation, independent verification, bounded fixes, retries and replacement agents. Do not ask again for delegation permission during this run. Merely reading or mentioning the skill does not start a run. Respect later user limits and higher-priority instructions. Delegation grants no additional access, deployment, publication or destructive-action permissions.
+
+- Use the harness's subagent tool. With `max_depth = 1`, the root coordinator spawns each fresh agent directly. Children return results and any further delegation needs to the root. Run roles sequentially when capacity is limited. Keep each reviewer independent of implementation and pass the same roadmap selector and constraints to every child.
+- Distinguish an unavailable tool, exhausted capacity or a failed spawn from an explicit denial. Check the available tools and actual error. For a transient failure, verify whether a child started before retrying to avoid duplicate writers. Preserve the two-fix-pass cap across retries.
+- If delegation remains unavailable or is explicitly prohibited, report the specific blocker and affected roles. Continue permitted independent work, keep unverified gates open and record the resume action in `full-auto-exit.md`. Never substitute self-review or request repeated consent to resolve a technical failure.
+
 ## 1. Preflight and enter Goal Mode
 
 1. **Verify project-root `ROADMAP.md`:** Confirm `ROADMAP.md` exists at the selected workflow root (repository root by default) and contains defined phases (`P00`, `P01`, ...). If `ROADMAP.md` is missing or contains no planned phases, **stop immediately** — do not invent a roadmap.
@@ -42,6 +50,7 @@ For each pursued phase `<PHASE>`:
    - If a predecessor gate is unmet (due to earlier initiative skip), record the unmet gate explicitly as a documented caveat/blocker on affected slices rather than hiding it.
 2. **Initial execution (`ndx-phase-exec`):**
    - Spawn an implementing subagent instructed to execute `ndx-phase-exec` for `<PHASE>` in full-auto mode: execute every slice whose real technical dependencies are satisfied, record full evidence and known-bad controls on GitHub issues, leave independent phase-exit review slices open for verification, keep blocked slices open with handover comments, and never stop waiting for human input.
+   - If an initial or fix agent returns `COMPOSITION_REQUIRED`, the root coordinator sends a fresh composer for the same map and phase. Verify the new mappings before dispatching a fresh implementer for the interrupted pass. Preserve the pass count. If composition remains blocked, record the cause and continue independent work.
    - Keep **one writer per branch/worktree**. Use separate worktrees (`share`/`branch`) only when running genuinely independent slices or phases concurrently, and integrate cleanly back into the integration branch before verification.
 3. **Independent verification & bounded fix loop (max 2 fix passes on `phase-fix-<PHASE>.md`):**
    - **Verify Pass 1:** Spawn a **fresh, independent reviewer subagent** (never the implementing subagent) to run `ndx-verify-phase` for `<PHASE>`.
