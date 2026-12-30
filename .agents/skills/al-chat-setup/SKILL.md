@@ -30,6 +30,14 @@ install -m 0755 alchat /usr/local/bin/alchat
 alchat version
 ```
 
+For verified release-archive installation (including non-login remote SSH targets across Linux, macOS, WSL2, and OpenBSD), use the thin POSIX wrapper `scripts/install.sh`, which verifies `SHA256SUMS.txt` fail-closed, installs the binary atomically without implicit `sudo`/`doas`, handles minimal SSH `PATH`, and hands off straight to `alchat init`:
+
+```sh
+sh scripts/install.sh --version v0.1.0-beta.1
+# Or unattended / Alpha upgrade from a local artifact directory:
+sh scripts/install.sh --version v0.1.0-beta.1 --from-dir /path/to/release -- --non-interactive --keep-existing --json
+```
+
 For cross-compilation targets (Linux, WSL2, OpenBSD, macOS), see `docs/install.md`.
 
 ## 2. Passphrase Channels & Informed Workstation Unlock (`FR-33` / `FR-44` / `SEC-07`)
