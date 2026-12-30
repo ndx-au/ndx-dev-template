@@ -57,7 +57,7 @@ class TestMaps(unittest.TestCase):
     def test_scope_in_every_skill(self):
         contract = (ROOT / "AGENTS.md").read_text().split("## Start or resume")[0]
         contract = contract[contract.index("## Select the roadmap"):].strip()
-        files = list(SKILLS.glob("*/SKILL.md")) + list(ROOT.glob(".claude/skills/*/SKILL.md"))
+        files = list(SKILLS.glob("ndx-*/SKILL.md")) + list(ROOT.glob(".claude/skills/*/SKILL.md"))
         self.assertGreaterEqual(len(files), 8)
         for file in files:
             self.assertIn(contract, file.read_text(), str(file))

@@ -60,6 +60,18 @@ All seven NDX workflow skills live under [`.agents/skills/`](.agents/skills/) an
 
 `dotProgress` guidance is also bundled under [`.claude/rules/dotprogress.md`](.claude/rules/dotprogress.md) and [`.claude/skills/dotprogress/SKILL.md`](.claude/skills/dotprogress/SKILL.md).
 
+### Live Agent Coordination Skills (`al-chat-*`)
+
+The canonical five-skill [`alchat`](https://github.com/ndx-au/agent-live) coordination bundle is also shipped under [`.agents/skills/`](.agents/skills/) (byte-for-byte identical to `agent-live`'s embedded binary bundle; these are live inter-agent coordination skills rather than `map:<path>` roadmap skills):
+
+| Skill | Audience | Purpose |
+| --- | --- | --- |
+| [`al-chat-orchestrator`](.agents/skills/al-chat-orchestrator/SKILL.md) | **Parent / main agent (START HERE)** | Run an authenticated `alchat status` preflight, delegate a focused `al-chat-liaison` sub-agent instead of blocking the main loop, preserve assigned `--from` handles, and persist durable decisions back to the repository. |
+| [`al-chat-liaison`](.agents/skills/al-chat-liaison/SKILL.md) | **Delegated sub-agent only** | Join an `alchat` room on behalf of an orchestrator, run `ask` / `wait` / `watch` loops with a workspace cursor file, verify `origin.key_id` continuity across handle renames, escalate peer questions before interim acks, leave cleanly, and return a concise synthesis. |
+| [`al-chat-setup`](.agents/skills/al-chat-setup/SKILL.md) | Operator or setup agent | Install `alchat`, run `alchat init` for local or cross-host (`ndx-ip` / `ndx-netd`) coordination, provision Ed25519 keys and embedded skills, configure OS services, and verify local and `--peer` connectivity. |
+| [`al-chat-ops`](.agents/skills/al-chat-ops/SKILL.md) | Operator or maintenance agent | Inspect daemon health and effective registry metadata (`alchat status`), rotate or revoke keys with `SIGHUP` + `--wait-applied`, tune limits, and troubleshoot socket, ACL, handle-conflict, or cursor-reset issues. |
+| [`al-chat-wargame`](.agents/skills/al-chat-wargame/SKILL.md) | QA or red-team agent *(explicit only)* | Execute bounded multi-harness or cross-OS qualification exercises with Red-Team probes and publish public-safe exit reports. |
+
 ---
 
 ## Delivery Lifecycle
@@ -88,7 +100,7 @@ flowchart LR
 | `ROADMAP.state.json` | Derived reconciliation snapshot generated once the first real workslice issue mappings exist |
 | [.github/ISSUE_TEMPLATE/workslice.md](.github/ISSUE_TEMPLATE/workslice.md) | Standard GitHub issue template for workslices (Outcome, Scope & dependencies, Acceptance criteria, Verification) |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Lightweight manual `workflow_dispatch` CI runner check (defaults to `ubuntu-latest`) |
-| [.agents/skills/](.agents/skills/) | Seven NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-qa`, `ndx-dev-normalize`, `ndx-dev-overhaul`) |
+| [.agents/skills/](.agents/skills/) | Seven NDX workflow skills (`ndx-compose-workslices`, `ndx-phase-exec`, `ndx-verify-phase`, `ndx-dev-full-auto`, `ndx-dev-qa`, `ndx-dev-normalize`, `ndx-dev-overhaul`) and five canonical `alchat` coordination skills (`al-chat-orchestrator`, `al-chat-liaison`, `al-chat-setup`, `al-chat-ops`, `al-chat-wargame`) |
 | [.progress/README.md](.progress/README.md) | Append-only session log specification (`milestone/`, `general/`, `fixes/`) |
 
 ---
