@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".agents/skills"
 RESOLVER = SKILLS / "ndx-dev-full-auto/scripts/resolve_map.py"
+TEMPLATE_UPDATE = SKILLS / "ndx-dev-template-update/SKILL.md"
 
 
 class TestMaps(unittest.TestCase):
@@ -54,10 +55,15 @@ class TestMaps(unittest.TestCase):
         (self.root / "sub/.git").mkdir()
         self.assertNotEqual(self.call("map:sub/folder").returncode, 0)
 
-    def test_scope_in_every_skill(self):
+    def test_scope_in_every_map_skill(self):
         contract = (ROOT / "AGENTS.md").read_text().split("## Start or resume")[0]
         contract = contract[contract.index("## Select the roadmap"):].strip()
         files = list(SKILLS.glob("ndx-*/SKILL.md")) + list(ROOT.glob(".claude/skills/*/SKILL.md"))
         self.assertGreaterEqual(len(files), 8)
         for file in files:
-            self.assertIn(contract, file.read_text(), str(file))
+            if file != TEMPLATE_UPDATE:
+                self.assertIn(contract, file.read_text(), str(file))
+
+    def test_template_update_rejects_map_selection(self):
+        self.assertIn("Reject a standalone `map:<path>` selector before any writes",
+                      TEMPLATE_UPDATE.read_text())
