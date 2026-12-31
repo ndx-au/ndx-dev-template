@@ -39,7 +39,7 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
         verify = (SKILLS / "ndx-verify-phase/SKILL.md").read_text(encoding="utf-8")
 
         for marker in (
-            "read-only coordination/preflight turn inline",
+            "short read-only coordination/preflight checks",
             "max_depth = 1",
             "Lookahead draft composition",
             "NEEDS_FIXES",
@@ -86,9 +86,59 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
             with self.subTest(skill="ndx-verify-phase", marker=marker):
                 self.assertIn(marker, verify)
 
+    def test_draft_handoff_stops_before_publication(self):
+        compose = (SKILLS / "ndx-compose-workslices/SKILL.md").read_text(encoding="utf-8")
+        _, mode = compose.split("## Select draft or publish mode", 1)
+        mode, _, publication = mode.partition("## Publish and reconcile")
+        self.assertIn("stop before publication", mode)
+        self.assertIn("base_rev", mode)
+        self.assertIn("exact selector", mode)
+
+        guard, mutation = publication.split("Create missing issues", 1)
+        self.assertIn("In draft-only mode, return the draft", guard)
+        self.assertIn("Map each slice ID", mutation)
+
+    def test_executor_routes_publication_for_sequential_workers(self):
+        phase_exec = (SKILLS / "ndx-phase-exec/SKILL.md").read_text(encoding="utf-8")
+        preflight, steps = phase_exec.split("## 3. Execute and verify workslices", 1)
+        self.assertIn("including sequential dispatch", preflight)
+        self.assertIn("without pushing, posting, reopening, closing", preflight)
+        _, routes = steps.split("**Record evidence and route publication:**", 1)
+        worker, standalone = routes.split("In standalone mode", 1)
+        self.assertIn("return evidence", worker)
+        self.assertIn("Publication and closure remain pending", worker)
+        self.assertIn("close as `completed`", standalone)
+
+    def test_reviewer_returns_verdict_before_integrator_closes(self):
+        verify = (SKILLS / "ndx-verify-phase/SKILL.md").read_text(encoding="utf-8")
+        full_auto = (SKILLS / "ndx-dev-full-auto/SKILL.md").read_text(encoding="utf-8")
+        _, handoff = verify.split("### Worker mode handoff", 1)
+        worker, standalone = handoff.split("### Standalone publication", 1)
+        self.assertIn("`READY_TO_CLOSE`", worker)
+        self.assertIn("Stop before standalone publication", worker)
+        self.assertIn("Refresh `ROADMAP.state.json`", standalone)
+
+        verify_result = full_auto.split("On `READY_TO_CLOSE`", 1)[1]
+        evidence = verify_result.index("post evidence")
+        closure = verify_result.index("close verified issues")
+        reconciliation = verify_result.index("reconcile their live states")
+        clearance = verify_result.index("`PHASE_CLEAN`")
+        self.assertLess(evidence, closure)
+        self.assertLess(closure, reconciliation)
+        self.assertLess(reconciliation, clearance)
+
+    def test_peer_fence_matches_full_assignment(self):
+        full_auto = (SKILLS / "ndx-dev-full-auto/SKILL.md").read_text(encoding="utf-8")
+        _, peer = full_auto.split("External and chat-room peer pickup SLA:", 1)
+        peer = peer.split("## 3.", 1)[0]
+        self.assertIn("(run_id, map, phase, slice, base_rev, generation_id)", peer)
+        self.assertIn("exact current tuple", peer)
+        self.assertIn("Stop or isolate a write-capable peer before reassigning", peer)
+
     def test_no_hardcoded_identities(self):
         disallowed = (
             "agents@" + "ndx.video",
+            "agents@" + "ndx.au",
             "ndx-" + "agent",
         )
         targets = [ROOT / "AGENTS.md", ROOT / "README.md", *sorted(SKILLS.glob("*/SKILL.md"))]
@@ -109,7 +159,10 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as scratch:
             repo = Path(scratch)
-            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "init", "-q", "--template="], cwd=repo, check=True)
+            empty_excludes = repo / ".git" / "empty-excludes"
+            empty_excludes.touch()
+            check_ignore = ["git", "-c", f"core.excludesFile={empty_excludes}", "check-ignore", "-q"]
             (repo / ".gitignore").write_text(gitignore_text, encoding="utf-8")
 
             ignored = (
@@ -123,6 +176,8 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
             not_ignored = (
                 "docs/decisions/adr.md",
                 ".progress/README.md",
+                "docs/.chat/config.md",
+                "tests/.alchat-cursor-fixture.json",
                 "tests/test_full_auto.py",
                 "native.pyd",
                 "pkg/ext.pyd",
@@ -131,7 +186,7 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
             for rel in ignored:
                 with self.subTest(ignored=rel):
                     proc = subprocess.run(
-                        ["git", "check-ignore", "-q", rel],
+                        [*check_ignore, rel],
                         cwd=repo,
                         check=False,
                     )
@@ -140,7 +195,7 @@ class TestOrchestrationAndHygiene(unittest.TestCase):
             for rel in not_ignored:
                 with self.subTest(not_ignored=rel):
                     proc = subprocess.run(
-                        ["git", "check-ignore", "-q", rel],
+                        [*check_ignore, rel],
                         cwd=repo,
                         check=False,
                     )
