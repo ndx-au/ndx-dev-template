@@ -25,14 +25,14 @@ You act as the **autonomous coordinator**. Drive the entire selected roadmap as 
 
 The user's explicit invocation of `ndx-dev-full-auto` requests and authorizes the root coordinator to spawn all subagents required for the selected roadmap run. This includes composition, implementation, independent verification, bounded fixes, retries and replacement agents. Do not ask again for delegation permission during this run. Merely reading or mentioning the skill does not start a run. Respect later user limits and higher-priority instructions. Delegation grants no additional access, deployment, publication or destructive-action permissions.
 
-- Use the harness's subagent tool. With `max_depth = 1`, the root coordinator spawns each fresh agent directly. Children return results and any further delegation needs to the root. Run roles sequentially when capacity is limited. Keep each reviewer independent of implementation and pass the same roadmap selector and constraints to every child.
+- Use the harness's subagent tool. With `max_depth = 1`, the root coordinator spawns each fresh agent directly. Children return results and any further delegation needs to the root. Root may batch at most one short read-only coordination/preflight turn inline (`resolve_map.py`, `git status` or `rev-parse`, reading `ROADMAP.state.json`, listing issues, `alchat status`, or worktree/merge bookkeeping), and delegates all substantive roles directly at `max_depth = 1`. Run roles sequentially when capacity is limited. Keep each reviewer independent of implementation and pass the same roadmap selector and constraints to every child.
 - Distinguish an unavailable tool, exhausted capacity or a failed spawn from an explicit denial. Check the available tools and actual error. For a transient failure, verify whether a child started before retrying to avoid duplicate writers. Preserve the two-fix-pass cap across retries.
 - If delegation remains unavailable or is explicitly prohibited, report the specific blocker and affected roles. Continue permitted independent work, keep unverified gates open and record the resume action in `full-auto-exit.md`. Never substitute self-review or request repeated consent to resolve a technical failure.
 
 ## 1. Preflight and enter Goal Mode
 
 1. **Verify project-root `ROADMAP.md`:** Confirm `ROADMAP.md` exists at the selected workflow root (repository root by default) and contains defined phases (`P00`, `P01`, ...). If `ROADMAP.md` is missing or contains no planned phases, **stop immediately** — do not invent a roadmap.
-2. **Load authoritative context:** Read `AGENTS.md`, the PRD, `ROADMAP.md`, `ROADMAP.state.json` (if present), `docs/decisions/`, and recent `.progress/` entries. Confirm git remote, NDX Agent commit/signing identity (`agents@ndx.video`), and GitHub CLI identity (`ndx-agent` where configured; never use a personal account).
+2. **Load authoritative context:** Read `AGENTS.md`, the PRD, `ROADMAP.md`, `ROADMAP.state.json` (if present), `docs/decisions/`, and recent `.progress/` entries. Confirm git remote, the default shell's configured agent Git identity and SSH signing key, and the configured repository agent GitHub CLI identity (never fall back to a personal account).
 3. **Arm Goal Mode immediately:**
    - If the harness provides `CreateGoal` (per the `goal` skill), call `CreateGoal` **once** with a concrete objective covering full-roadmap traversal across all phases in `ROADMAP.md` using subagents (`ndx-compose-workslices` → `ndx-phase-exec` → `ndx-verify-phase`), aggressive initiative around blockers, the 2-pass cap on `phase-fix-Pxx.md`, final `ROADMAP.state.json` reconciliation, and writing `full-auto-exit.md`.
    - If `CreateGoal` is unavailable in the active harness, declare the durable full-auto objective explicitly in your run tracker and begin the first concrete unit of work in the same turn without pausing.
@@ -48,10 +48,12 @@ For each pursued phase `<PHASE>`:
    - Spawn a subagent instructed to execute `ndx-compose-workslices` for `<PHASE>` in `ROADMAP.md`.
    - Always compose **before** calling `ndx-phase-exec` so execution never stalls on an interactive compose prompt.
    - If a predecessor gate is unmet (due to earlier initiative skip), record the unmet gate explicitly as a documented caveat/blocker on affected slices rather than hiding it.
+   - **Lookahead draft composition:** During any verification pass where contracts are stable, the coordinator may delegate draft-only lookahead composition for `P(n+1)` in memory or approved gitignored scratch (zero GitHub issue, `ROADMAP.md`, or `ROADMAP.state.json` writes until predecessor gates pass or §3 partial-phase initiative applies). Pause or replan immediately if verification returns `NEEDS_FIXES`, and revalidate prerequisites and dependency edges before publishing issues.
 2. **Initial execution (`ndx-phase-exec`):**
    - Spawn an implementing subagent instructed to execute `ndx-phase-exec` for `<PHASE>` in full-auto mode: execute every slice whose real technical dependencies are satisfied, record full evidence and known-bad controls on GitHub issues, leave independent phase-exit review slices open for verification, keep blocked slices open with handover comments, and never stop waiting for human input.
    - If an initial or fix agent returns `COMPOSITION_REQUIRED`, the root coordinator sends a fresh composer for the same map and phase. Verify the new mappings before dispatching a fresh implementer for the interrupted pass. Preserve the pass count. If composition remains blocked, record the cause and continue independent work.
-   - Keep **one writer per branch/worktree**. Use separate worktrees (`share`/`branch`) only when running genuinely independent slices or phases concurrently, and integrate cleanly back into the integration branch before verification.
+   - **Concurrent worktree fan-out and single map integrator:** Keep **one writer per branch/worktree**. Use separate worktrees (`share`/`branch`) when running genuinely independent, file- and contract-disjoint slices or phases concurrently in `ndx-phase-exec` **worker mode** (workers return commit SHAs, tested revisions, and evidence on their worktree branch without mutating `ROADMAP.state.json`, `.progress/`, or shared files). The root coordinator acts as the **single map integrator** per map, serializing integration merges, shared manifests/lockfiles, `ROADMAP.md` mappings, `ROADMAP.state.json` refreshes, `.progress/` appends, and publication.
+   - **Combined-Revision Integration Gate:** Whenever `>= 2` concurrent worktrees merge, the single map integrator re-runs (or delegates) build and test checks at `combined_HEAD` and **invalidates** any prior per-slice `PASS` whose `tested_rev != combined_HEAD` (retaining earlier evidence as history only) before independent verification runs.
 3. **Independent verification & bounded fix loop (max 2 fix passes on `phase-fix-<PHASE>.md`):**
    - **Verify Pass 1:** Spawn a **fresh, independent reviewer subagent** (never the implementing subagent) to run `ndx-verify-phase` for `<PHASE>`.
      - If `PHASE_CLEAN` → `phase-fix-<PHASE>.md` is absent/deleted and `<PHASE>` is complete. Move on.
@@ -61,6 +63,22 @@ For each pursued phase `<PHASE>`:
    - **Fix Pass 2 (final fix pass under full-auto):** If `NEEDS_FIXES` remains, spawn an implementing subagent running `ndx-phase-exec` for `<PHASE>` for a second fix pass, then spawn a **fresh reviewer subagent** running `ndx-verify-phase` (Verify Pass 3 — check-only verdict).
      - If `PHASE_CLEAN` → move on.
      - If **still `NEEDS_FIXES`** after 2 fix passes: **STOP iterating on `<PHASE>` immediately** (no Fix Pass 3). Retain `phase-fix-<PHASE>.md` at the repo root, keep affected GitHub issues open, record every remaining open finding as a blocker (`Fix cap exceeded (2 passes)`) in the coordinator ledger, mark `<PHASE>` as `PARTIAL` (or `BLOCKED`), and **move on aggressively with initiative**.
+
+## 2a. Bounded liveness watchdogs and external peer SLA
+
+1. **Bounded liveness watchdogs (harness-portable):**
+   - Never wait passively in bare `sleep` loops on slow builds, test runs, or subagents. Monitor active runs using workload-specific bounded checks and a hard deadline.
+   - At each deadline, inspect scoped logs, process/task state, and available worker transcripts, and query the worker if status is idle or missing.
+   - Apply one of four dispositions:
+     - **Advancing / healthy wait** (new logs, changing artifacts, active CPU/I/O, advancing stages, or an explicitly accounted external wait) → extend the bounded wait; warn only on state changes.
+     - **Confirmed failure / fatal prerequisite / wrong target / established deadlock** (including an earlier required unit failing in logs, or wrong `map:`/`base_rev`) → kill **owned work only** immediately, preserve evidence, fix the failing unit fast first, and rerun cleanly within retry and 2-fix-pass caps.
+     - **Blocked** (missing auth, permissions, or external resource) → classify as `blocked` immediately without burning retries.
+     - **Two unchanged bounded samples** (for example `2×60s`) → treat as a diagnostic escalation trigger to probe/inspect rather than an automatic blind kill; terminate and replace cleanly only once confirmed wedged or unresponsive.
+2. **External and chat-room peer SLA with generation fencing:**
+   - Treat external or chat-room peers as read-only / advisory by default.
+   - Enforce a configurable `60s` pickup SLA requiring explicit `ACK` + `ETA`.
+   - Bind every external assignment to a generation fence `(run_id, map, phase, slice, base_rev, generation_id)`.
+   - On SLA expiry or unresponsiveness, stop or isolate any write-capable peer branch first, increment `generation_id` in the coordinator run ledger, post a `supersede` notice via allowed notification channels, dispatch a fresh independent local worker or verifier, and reject late receipts carrying `generation_id < current_gen` or a stale `base_rev`.
 
 ## 3. Aggressive initiative around unmet dependencies
 
@@ -75,7 +93,7 @@ Do **not** stop the run when a slice, gate, or phase hits a blocker. Act aggress
    - Where helpful, build clean interfaces, fakes/mocks, unit/integration test harnesses, CLI/daemon/MCP layers, companion skills, packaging scripts, or ADRs so human follow-up only has to resolve the truly external/unresolvable blockers.
    - Re-evaluate earlier blocked slices whenever later landed work resolves an internal dependency (without exceeding the 2-pass fix cap per phase).
 3. **Non-negotiable integrity guardrails (initiative never means cheating):**
-   - Never close an unverified GitHub issue, fabricate evidence, skip/weaken lints or known-bad controls, commit unsigned, bypass access/permission checks, or switch away from `ndx-agent`.
+   - Never close an unverified GitHub issue, fabricate evidence, skip/weaken lints or known-bad controls, commit unsigned, bypass access/permission checks, or switch away from the configured repository agent GitHub CLI identity (never fall back to a personal account).
    - Never mark an incomplete phase `complete: true` in `ROADMAP.state.json` or delete a `phase-fix-<PHASE>.md` that still has open findings or unclosed issues.
    - Stop only when **every** phase in `ROADMAP.md` is either `PHASE_CLEAN` or has zero remaining unblocked, verifiable workslice actions left to pursue.
 
@@ -120,6 +138,6 @@ When the roadmap has been fully exhausted:
 ```
 
 3. Append **one** `.progress/` entry summarizing the full-auto run (commits, phases cleared, initiative progress, and reference to `full-auto-exit.md`).
-4. Publish tracked commits (`ROADMAP.state.json`, `.progress/`, and `full-auto-exit.md` if tracked per repo policy) with verified NDX Agent identity and SSH signature.
+4. Publish tracked commits (`ROADMAP.state.json`, `.progress/`, and `full-auto-exit.md` if tracked per repo policy) with the default shell's configured agent Git identity and SSH signing key.
 5. If goal mode was armed via `CreateGoal`, call `UpdateGoal` with status `"complete"` only after verifying `full-auto-exit.md`, `ROADMAP.state.json`, and the `.progress/` entry are on disk and accurate.
 6. Present a concise final summary citing `full-auto-exit.md`, phases cleared vs partial/blocked, and the top unblocking action for the user.

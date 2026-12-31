@@ -26,7 +26,7 @@ Authoritative upstream sources:
 
 Before changing any file in the target repository:
 
-1. Verify `gh` / git identity (for NDX environments, confirm `ndx-agent` and never fall back to a personal account).
+1. Verify `gh` / git identity (confirm the configured repository agent GitHub CLI identity and never fall back to a personal account).
 2. Query the latest commit on `ndx-au/ndx-dev-template` (`main`), for example via `gh api repos/ndx-au/ndx-dev-template/commits/main` or `git ls-remote https://github.com/ndx-au/ndx-dev-template.git refs/heads/main`.
 3. Fetch the latest upstream template into a temporary directory (or fast-forward a local mirror only if the user owns it; prefer a clean shallow temp clone `git clone --depth 1 https://github.com/ndx-au/ndx-dev-template.git <tmp>` so no sibling checkout is disturbed). Record the exact template commit SHA and `dotProgress` upstream revision referenced by the template.
 4. If GitHub is unreachable, **stop and report** that upstream update verification failed rather than silently normalizing from stale files (proceed with a local fallback only on explicit user approval).

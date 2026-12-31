@@ -26,6 +26,9 @@ Example invocation: `$ndx-compose-workslices P03 in docs/ROADMAP.md`. Resolve pa
 
 Split the phase into independently verifiable outcomes. Assign every in-scope deliverable and integrated gate to an owning slice. Preserve existing IDs, issue history and mappings. Allocate new stable IDs using the project's convention (for example, `P03-S01`). List actual prerequisites and check the dependency graph for cycles.
 
+- **Semantic and shared-contract coupling:** Do not schedule slices as concurrent-safe solely because they edit different files. Any slices that modify or consume a shared interface, schema, API contract, or lockfile must carry explicit dependency links so downstream slices run only against settled contracts.
+- **Draft-only lookahead mode:** When invoked for lookahead drafting (such as during an active verification pass on a predecessor phase), produce the candidate slice breakdown, dependency graph, and gate mapping strictly in memory or approved gitignored scratch with **zero writes** to GitHub issues, `ROADMAP.md`, or `ROADMAP.state.json`. Pause or replan immediately if verification returns `NEEDS_FIXES`, and revalidate prerequisites and dependency edges before publishing once predecessor gates pass (or partial-phase initiative applies).
+
 Use the repository's workslice issue template when present. Each issue should give the next writer enough information to verify delivery:
 
 - **Outcome** — the observable change and its parent phase or requirement.

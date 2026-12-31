@@ -3,3 +3,11 @@
 Thumbs.db
 
 qa-skill-feedback-*.md
+
+# Ephemeral agent coordination scratch (see AGENTS.md)
+/.chat/
+/.alchat-cursor-*.json
+
+# Python bytecode caches (leave *.pyd C-extension modules unignored)
+__pycache__/
+*.pyc

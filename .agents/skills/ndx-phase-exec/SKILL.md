@@ -34,11 +34,12 @@ Check these in order before modifying files, branches, or issues:
 Once all three guards pass:
 
 1. Read the project's `AGENTS.md`, authoritative PRD, `ROADMAP.md`, relevant `docs/decisions/` ADRs, recent `.progress/` entries, and `ROADMAP.state.json` (if present).
-2. Confirm repository git state, branch/PR policy, effective NDX Agent author/committer identity and SSH signing (`agents@ndx.video`), and GitHub CLI identity (`ndx-agent` where configured; never fall back to a personal account). Check the effective shell `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and signing configuration, not just `git config user.*`: shell overrides can make the configured personal identity misleading.
+2. Confirm repository git state, branch/PR policy, the default shell's configured agent Git identity and SSH signing key, and the configured repository agent GitHub CLI identity (never fall back to a personal account). Check the effective shell `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and signing configuration, not just `git config user.*`: shell overrides can make the configured personal identity misleading.
 3. Perform a complete live fetch of all mapped `<PHASE>-Snn` issues (state, state reason, body, comments, dependencies). Check whether predecessor phase gates are satisfied; if unmet prerequisites block specific slices, record the blocker clearly rather than ignoring it.
 4. Detect execution mode:
    - **First run (default — no `phase-fix-<PHASE>.md` at the selected workflow root):** Execute open `<PHASE>-Snn` workslices in topological dependency order starting from the earliest eligible slice.
    - **Fix pass (`phase-fix-<PHASE>.md` present at the selected workflow root):** Prioritize resolving every open `[ ] Fnn` finding in `phase-fix-<PHASE>.md` on the affected slice(s). Reproduce each finding first, fix the root cause, re-run affected tests and known-bad controls, and post resolution evidence on the open/reopened issue. Do **not** delete `phase-fix-<PHASE>.md` — `ndx-verify-phase` independently verifies fixes and handles deletion.
+   - **Worker mode (concurrent root orchestration):** When invoked concurrently on an isolated worktree branch under a root coordinator, implement and verify only the assigned slice(s) on that worktree branch and return commit SHAs, tested revision, acceptance/known-bad evidence, and issue comment payloads to the single map integrator without mutating `ROADMAP.state.json`, `.progress/`, `ROADMAP.md`, or shared manifests/lockfiles. Preserve normal standalone behavior when invoked directly outside concurrent fan-out.
 
 ## 3. Execute and verify workslices
 
@@ -51,14 +52,16 @@ For each eligible open `<PHASE>-Snn` slice (processing in dependency order; use 
    - Verify git author, committer, and SSH signature before pushing per repository branch/PR policy; confirm remote revision.
    - Post a verification comment on the GitHub issue with tested commit SHA, environment, inputs, exact commands/steps, expected vs observed results per criterion and known-bad control, and artifact links.
    - Close the issue as `completed` **only** when every acceptance criterion passes with recorded evidence and zero in-scope defects remain.
-   - Refresh `ROADMAP.state.json` from a complete live fetch after issue transitions. Where the project maintains an external-gate manual and wiki, update the manual, run its documentation lint, sync the wiki, and read back the published revision. Keep release PRs held until all live and human gates pass.
+   - In standalone mode (not concurrent **worker mode**), refresh `ROADMAP.state.json` from a complete live fetch after issue transitions; in worker mode, return the commit SHAs, tested revision, and issue evidence payloads to the single map integrator and leave `ROADMAP.state.json` and `.progress/` untouched. Where the project maintains an external-gate manual and wiki, update the manual, run its documentation lint, sync the wiki, and read back the published revision. Keep release PRs held until all live and human gates pass.
 5. **Handle blockers cleanly:** If a slice hits an unresolvable blocker (missing external access, hardware/OS runner unavailable, upstream defect, or failing check that cannot be resolved safely), keep the issue **open**, leave a handover comment (branch/worktree, base & tested revisions, reproduction, blocker, exact next action), refresh `ROADMAP.state.json`, and continue with any other unblocked slices in `<PHASE>` that do not depend on the blocked slice.
 
 ## 4. Wrap up and hand off
 
-1. Refresh `ROADMAP.state.json` from a complete live fetch of all mapped issues (retain the prior snapshot if fetch is incomplete and report staleness).
-2. Append **one** `.progress/` entry per `.progress/README.md` (`milestone/M###.###.<descriptor>.md` for roadmap milestone work) linking commits, closed/updated issues, decisions, and remaining blockers.
-3. Publish tracked state and progress per repository policy, then report:
-   - Executed slices (closed with commits & issue URLs), skipped/deferred gate-review slices, and any blocked slices with rationale.
-   - Updated `ROADMAP.state.json` and `.progress/` entry paths.
-   - Next step: invoke `$ndx-verify-phase <PHASE>` with an independent reviewer agent once implementation slices are ready (or the exact action needed to unblock remaining slices).
+- **In concurrent worker mode:** Return executed slice commits, tested revision, acceptance/known-bad evidence, ready issue comments, and any blockers on the worktree branch so the single map integrator can merge, re-verify `combined_HEAD` if needed, refresh `ROADMAP.state.json`, and append `.progress/`. Do not mutate `ROADMAP.state.json`, `.progress/`, or shared files from worker mode.
+- **In standalone mode:**
+  1. Refresh `ROADMAP.state.json` from a complete live fetch of all mapped issues (retain the prior snapshot if fetch is incomplete and report staleness).
+  2. Append **one** `.progress/` entry per `.progress/README.md` (`milestone/M###.###.<descriptor>.md` for roadmap milestone work) linking commits, closed/updated issues, decisions, and remaining blockers.
+  3. Publish tracked state and progress per repository policy, then report:
+     - Executed slices (closed with commits & issue URLs), skipped/deferred gate-review slices, and any blocked slices with rationale.
+     - Updated `ROADMAP.state.json` and `.progress/` entry paths.
+     - Next step: invoke `$ndx-verify-phase <PHASE>` with an independent reviewer agent once implementation slices are ready (or the exact action needed to unblock remaining slices).
