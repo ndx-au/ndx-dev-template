@@ -10,6 +10,9 @@ Operate `alchat serve` without disrupting active in-memory rooms whenever possib
 ## 1. Health & Live Inspection
 
 ```bash
+# Read-only host diagnostics (PATH shadowing, identity/unlock, socket, version drift, skills 0775, service, broker)
+alchat doctor --json
+
 # Readiness, boot epoch_id, auth_mode, endpoints, active rooms/waiters/peers,
 # memory, and server-authoritative registry state (registry_generation,
 # registry_hash, registry_loaded_at)
@@ -26,7 +29,9 @@ alchat who --room <room> --human
 alchat key list --human
 ```
 
-`alchat status` reports server-authoritative effective policy metadata (`registry_generation`, canonical SHA-256 `registry_hash`, and UTC `registry_loaded_at`) so operators can confirm which `authorized_keys.json` revision the running daemon is actively enforcing.
+`alchat status` reports server-authoritative effective policy metadata (`registry_generation`, canonical SHA-256 `registry_hash`, and UTC `registry_loaded_at`) so operators can confirm which `authorized_keys.json` revision the running daemon is actively enforcing. `alchat doctor --json` provides non-mutating triage across binary `PATH` shadowing, runtime identity/unlock posture, socket/auth reachability, CLI/daemon version drift, skill `0775` safety (`chmod g-w '<dir>'`), OS service state, and optional `--ndx-broker-socket`.
+
+On `alchat say` / `alchat ask`, `delivered_to` reports only listening presence entries observed when the hub accepted a new message (`0` on deduplicated replay within the bounded 256-entry per-room/epoch dedup LRU). On post-dispatch uncertainty, `alchat say` fails closed without auto-retrying (`status: "post_ack_uncertain"`, `uncertain: true`, preserving `op_id`). To cleanly uninstall binaries, caches, and user units without purging `<config-dir>` keys unless explicitly requested, run `sh scripts/install.sh --uninstall` (`sh scripts/install.sh --remove`, `sh scripts/install.sh --uninstall --dry-run --grace 2s --no-notify`, or `sh scripts/install.sh --uninstall --purge-config`).
 
 ## 2. Key Rotation, Re-Encryption & Live Revocation (`SIGHUP`)
 
@@ -48,6 +53,23 @@ alchat key gen --name worker-a --harness custom --rooms '*' --force
 
 # Reload daemon so the new public key takes effect immediately
 kill -HUP "$(pgrep -f 'alchat serve')"
+```
+
+### Import a Peer Public Key Only (`alchat key import-pub`, `FR-53`)
+
+When pairing hosts over SSH, never copy `keys/*.key.enc` or passphrases; exchange **public keys only** (use `sh scripts/install.sh --remote <ssh-target>` / `sh scripts/install.sh --pair-remote <ssh-target>` via `al-chat-setup`, or pipe `export-pub` directly into `import-pub`):
+
+```bash
+# Export public key metadata ONLY on Host A and authorize on Host B
+alchat key export-pub --name worker-a --json | ssh <ssh-target> alchat key import-pub --stdin
+
+# Or import from a file and verify live daemon SIGHUP application (`--wait-applied` parity with key revoke)
+alchat key import-pub \
+  --file ./peer-pub.json \
+  --reload-pid "$(pgrep -f 'alchat serve')" \
+  --wait-applied \
+  --wait-timeout 5s \
+  --key <active-admin-key>
 ```
 
 ### Revoke a Compromised or Retired Key Immediately (`--wait-applied`)
@@ -106,6 +128,6 @@ Key operational limits on `alchat serve`:
 | `permission denied` on `say`/`wait`/`watch`/`leave` using an active peer's `--from` handle | Active-handle anti-spoofing reservation: another authenticated origin currently holds active presence for that handle in the room | Inspect `alchat who --room <room> --human` to see which `[key:...]` / `[ndi:...]` holds the handle; choose a distinct `--from` handle. |
 | `status: "reset"` (`exit 3`, `cursor_reset: true`) | Daemon restarted (new `epoch_id`), room was cleared (`alchat clear`), or deleted-room high-water table overflow rotated `epoch_id` | Have the client recover explicitly via `alchat read --room <room> --tail 20 --cursor-file <path>`. |
 | `unix socket is already held by a live listener` | Another `alchat serve` already owns the socket/`flock` | Inspect with `alchat status` or the service manager; never delete a live socket manually (stale sockets recover automatically). |
-| `insecure socket parent directory` | Parent dir is a symlink, wrong owner, or too permissive | Use `0700` for default `--socket-mode 0600`, or `0750` with `--socket-mode 0660` + `--allow-gid`. |
+| `insecure socket parent directory` | Parent dir is a symlink, wrong owner, or too permissive | Use `0700` for default `--socket-mode 0600`, or `0750` with `--socket-mode 0660` + `--allow-gid` (`PeerPolicy` supplementary-group check + structured denial logs); run `alchat doctor --json` for read-only triage. |
 
 For initial host installation, key provisioning, and cross-host `ndx-ip` setup, see [`al-chat-setup`](../al-chat-setup/SKILL.md).
