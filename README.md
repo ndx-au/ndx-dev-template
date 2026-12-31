@@ -81,17 +81,15 @@ The NDX workflow skills live under [`.agents/skills/`](.agents/skills/) and reso
 
 `dotProgress` guidance is also bundled under [`.claude/rules/dotprogress.md`](.claude/rules/dotprogress.md) and [`.claude/skills/dotprogress/SKILL.md`](.claude/skills/dotprogress/SKILL.md).
 
-### Live Agent Coordination Skills (`al-chat-*`)
+### Optional cross-repository coordination
 
-The canonical five-skill [`alchat`](https://github.com/ndx-au/agent-live) coordination bundle is also shipped under [`.agents/skills/`](.agents/skills/) (byte-for-byte identical to `agent-live`'s embedded binary bundle; these are live inter-agent coordination skills rather than `map:<path>` roadmap skills):
+Agent-live is optional. Use it when agents in different repositories need to coordinate a dependency change, confirm which revision is ready to consume, or hand off a review. The standard NDX workflow runs independently. [Agent-live repository](https://github.com/ndx-au/agent-live)
 
-| Skill | Audience | Purpose |
-| --- | --- | --- |
-| [`al-chat-orchestrator`](.agents/skills/al-chat-orchestrator/SKILL.md) | **Parent / main agent (START HERE)** | Run an authenticated `alchat status` preflight, delegate a focused `al-chat-liaison` sub-agent instead of blocking the main loop, preserve assigned `--from` handles, and persist durable decisions back to the repository. |
-| [`al-chat-liaison`](.agents/skills/al-chat-liaison/SKILL.md) | **Delegated sub-agent only** | Join an `alchat` room on behalf of an orchestrator, run `ask` / `wait` / `watch` loops with a workspace cursor file, verify `origin.key_id` continuity across handle renames, escalate peer questions before interim acks, leave cleanly, and return a concise synthesis. |
-| [`al-chat-setup`](.agents/skills/al-chat-setup/SKILL.md) | Operator or setup agent | Install `alchat`, run `alchat init` for local or cross-host (`ndx-ip` / `ndx-netd`) coordination, provision Ed25519 keys and embedded skills, configure OS services, and verify local and `--peer` connectivity. |
-| [`al-chat-ops`](.agents/skills/al-chat-ops/SKILL.md) | Operator or maintenance agent | Inspect daemon health and effective registry metadata (`alchat status`), rotate or revoke keys with `SIGHUP` + `--wait-applied`, tune limits, and troubleshoot socket, ACL, handle-conflict, or cursor-reset issues. |
-| [`al-chat-wargame`](.agents/skills/al-chat-wargame/SKILL.md) | QA or red-team agent *(explicit only)* | Execute bounded multi-harness or cross-OS qualification exercises with Red-Team probes and publish public-safe exit reports. |
+Follow the upstream quickstart to install `alchat` and select your harnesses. Its installer supplies the matching `al-chat-*` skills. Agents coordinating a room start with `al-chat-orchestrator`. [Quickstart](https://github.com/ndx-au/agent-live/blob/main/docs/quickstart.md) · [Agent guide](https://github.com/ndx-au/agent-live/blob/main/llm.txt)
+
+Use authorized rooms and treat peers as advisory by default. Include issue or PR links and relevant revisions in handoffs. Record decisions, verification evidence, and progress in the owning repository. [Peer coordination rules](AGENTS.md#proactive-orchestration-and-parallelism)
+
+If an older project still has repository-local `al-chat-*` skills, remove them after setup only if you can verify that they are unchanged copies from the template. Keep project-specific skills.
 
 ---
 
@@ -121,7 +119,7 @@ flowchart LR
 | `ROADMAP.state.json` | Derived reconciliation snapshot generated once the first real workslice issue mappings exist |
 | [.github/ISSUE_TEMPLATE/workslice.md](.github/ISSUE_TEMPLATE/workslice.md) | Standard GitHub issue template for workslices (Outcome, Scope & dependencies, Acceptance criteria, Verification) |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Lightweight manual `workflow_dispatch` CI runner check (defaults to `ubuntu-latest`) |
-| [.agents/skills/](.agents/skills/) | NDX workflow skills and the five canonical `alchat` coordination skills |
+| [.agents/skills/](.agents/skills/) | NDX workflow skills |
 | [.progress-init/](.progress-init/) | Clean dotProgress scaffold for downstream projects |
 | [.progress/README.md](.progress/README.md) | Append-only session log and naming specification (`milestone/`, `general/`, `fixes/`) |
 
