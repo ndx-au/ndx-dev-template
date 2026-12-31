@@ -16,14 +16,16 @@ Accept one optional standalone `map:<path>` anywhere in the invocation. Remove i
 
 Example invocation: `$ndx-verify-phase P00` or `$ndx-verify-phase P03 in docs/ROADMAP.md`. Resolve paths, git state, and the GitHub destination from the **project being verified**, even when this skill is installed globally.
 
-This skill audits another agent's implementation independently. Do **not** silently patch production code during verification; record defects in `phase-fix-<PHASE>.md` and on the owning GitHub issues so the implementing agent fixes them cleanly, then re-run this skill on the next pass until the phase is clean.
+Verify another agent's implementation independently. Keep product changes with the implementer.
+
+**Worker mode:** For full-auto delegation, confirm the exact map, phase, pass number and pinned integration revision (`combined_HEAD`) from the brief. Verify on an isolated checkout at that revision. Return findings, evidence, and proposed issue and ledger changes without mutating issues, branches, the fix ledger, roadmap state, or progress. Keep known-bad controls in owned scratch. Use the standalone publication steps only for a direct invocation with publication authority.
 
 ## 1. Establish the verification baseline
 
 1. Read the project's `AGENTS.md`, authoritative PRD, requested roadmap (default `ROADMAP.md`), exact `<PHASE>` definition (for example `P00`, `P03`), relevant `docs/decisions/` ADRs, recent `.progress/` entries, and `ROADMAP.state.json` if present. If the roadmap or phase definition is missing or ambiguous, stop and report the missing input.
 2. Inspect git state (`branch`, `HEAD` SHA, uncommitted or untracked paths, remote sync, and commit author/committer/signature compliance). Record the exact reviewed revision. Flag dirty working trees or unpushed commits as findings if the executor claimed completion.
-3. Resolve the destination GitHub repository and verify `gh` identity (for NDX repos, confirm `ndx-agent` via `gh auth status` / `gh api user --jq .login` and never fall back to a personal account). Perform a complete live fetch of every mapped `<PHASE>-Snn` issue (state, state reason, updated timestamp, body, and full comments) plus open/closed issues matching `<PHASE>` to catch duplicates, unmapped work, or regressions.
-4. Check for an existing `phase-fix-<PHASE>.md` at the selected workflow root (repository root by default):
+3. Resolve the destination GitHub repository and verify `gh` identity (confirm the configured repository agent GitHub CLI identity via `gh auth status` / `gh api user --jq .login` and never fall back to a personal account). Perform a complete live fetch of every mapped `<PHASE>-Snn` issue (state, state reason, updated timestamp, body, and full comments) plus open/closed issues matching `<PHASE>` to catch duplicates, unmapped work, or regressions.
+4. In worker mode, use the supplied pass number and prior ledger. Carry all findings forward for fresh verification. For standalone execution, check for an existing `phase-fix-<PHASE>.md` at the selected workflow root (repository root by default):
    - If absent, start **Pass 1**.
    - If present, increment the pass number and carry forward every existing finding ID (`F01`, `F02`, ...). Re-verify every previously open finding against the current revision; never drop or mark a finding fixed without fresh observed evidence. Re-spot-check previously fixed findings if touched by later commits.
 
@@ -32,17 +34,29 @@ This skill audits another agent's implementation independently. Do **not** silen
 Never trust prior agent claims, summaries, or closed issue states without reproducing them at the reviewed revision.
 
 1. **Diff & requirement audit:** Inspect commits and code against the PRD, `<PHASE>` scope/exclusions, `AGENTS.md` invariants (architecture boundaries, lint/safety/security guardrails, ADRs), and acceptance criteria. Look specifically for stubbed logic, weakened assertions, skipped error paths, silent fallbacks, or leftover scratch artifacts.
-2. **Clean-room build, lint & test run:** Run the project's formatter, linter, build, and test suites at the reviewed revision through the normal user or system entry point using isolated test directories/config where applicable.
+2. **Clean-room build, lint & test run (Combined-Revision Verification Gate):** Run the project's formatter, linter, build, and test suites at the combined integration revision (`combined_HEAD`, matching the reviewed `HEAD`) through the normal user or system entry point using isolated test directories/config where applicable.
 3. **Slice-by-slice acceptance & evidence check:** For every `<PHASE>-Snn` slice:
-   - Exercise each acceptance criterion directly, including failure, recovery, and regression paths.
-   - Verify the GitHub issue records tested revision, environment, inputs, exact commands/steps, expected vs observed results, and artifact links. Flag closures lacking evidence, closures as `not_planned`, stale tested revisions (code changed after tests ran), or unmet prerequisites.
+   - Exercise each acceptance criterion directly, including failure, recovery, and regression paths at `combined_HEAD`.
+   - Verify the GitHub issue records tested revision, environment, inputs, exact commands/steps, expected vs observed results, and artifact links. Flag closures lacking evidence, closures as `not_planned`, stale tested revisions (`tested_rev != combined_HEAD`), or unmet prerequisites. Keep earlier evidence as history and record fresh evidence from the pinned revision. The integrator may then update the issue evidence before clearance.
 4. **Phase exit gates & known-bad controls:** For every decisive gate check:
    - Re-run the passing case and challenge fixtures, edge cases, and thresholds (and workload/measurement scope for quantitative claims).
    - Run a plausible **known-bad control** (in an isolated scratch copy/tempdir, or cleanly reverted before finishing) and confirm the check actually fails on the seeded defect. Record expected vs observed failure alongside the passing case.
 
-## 3. Iterate `phase-fix-<PHASE>.md` or finalize cleanup
+## 3. Return a worker report or publish standalone findings
 
-### Case A — Any defect, missing evidence, open/reopened slice, or failed gate remains (`NEEDS_FIXES`)
+### Worker mode handoff
+
+Return the pass number, map, pinned revision, slice and gate evidence, known-bad outcomes, and proposed issue or ledger changes. Use one verdict:
+
+- `NEEDS_FIXES` for defects or failed acceptance. Include stable finding IDs and reproduction evidence.
+- `BLOCKED` for an unavailable prerequisite, missing access, or checks that could not be completed. State the next unblocking action.
+- `READY_TO_CLOSE` when all acceptance and phase gates pass and the only remaining steps are integration or publication bookkeeping. Issues awaiting integrator closure are neither product findings nor evidence of clearance.
+
+**Stop before standalone publication.** The integrator checks the reviewed revision is still valid, records evidence, closes eligible issues when authorized, and confirms all required closures and the integrated result from a complete live fetch. Only then record `PHASE_CLEAN`, remove a resolved fix ledger, and write state and progress.
+
+### Standalone publication
+
+#### Case A — Any defect, missing evidence, open/reopened slice, or failed gate remains (`NEEDS_FIXES`)
 
 1. **Reconcile GitHub issues:** Reopen any prematurely closed or regressed `<PHASE>-Snn` issue and post concrete reproduction steps, reviewed commit SHA, expected vs observed output, logs, and impact. Comment on still-open slices with any new findings. Keep broken slices open.
 2. **Create or update `phase-fix-<PHASE>.md`** at the selected workflow root (repository root by default) using this structure (preserve stable `Fnn` IDs across passes):
@@ -85,11 +99,11 @@ Never trust prior agent claims, summaries, or closed issue states without reprod
 
 3. **Refresh `ROADMAP.state.json`** (if maintained by the repo) from a complete live fetch of all mapped issues so reopened or blocked slices are captured accurately. Retain the last successful snapshot if fetch is incomplete.
 
-### Case B — Zero open findings AND every `<PHASE>` slice and exit gate is verified and closed (`PHASE_CLEAN`)
+#### Case B — Zero open findings AND every `<PHASE>` slice and exit gate is verified and closed (`PHASE_CLEAN`)
 
-All of the following must hold at the reviewed revision before clearing the phase:
+All of the following must hold at the combined reviewed revision (`combined_HEAD`) before clearing the phase:
 - Every finding in `phase-fix-<PHASE>.md` (if any existed) is independently verified fixed with zero regressions.
-- Every `<PHASE>-Snn` slice has complete acceptance evidence at the final revision and is closed as `completed` (post the independent gate-verification comment and close verified slice/gate issues as `completed` when complete and authorized).
+- Every `<PHASE>-Snn` slice has complete acceptance evidence at `combined_HEAD` (no un-retested `tested_rev != combined_HEAD` slice verdicts after concurrent merges) and is closed as `completed` (post the independent gate-verification comment and close verified slice/gate issues as `completed` when complete and authorized).
 - Every decisive exit gate and known-bad control passed on independent reproduction, and all required ADRs/docs match shipped code.
 
 When all conditions hold:
@@ -101,7 +115,7 @@ When all conditions hold:
 
 ## 4. Handoff report
 
-Always conclude with:
+For standalone execution, conclude with:
 - Pass number, reviewed revision, and verdict (`NEEDS_FIXES` or `PHASE_CLEAN`).
 - Counts of open, newly opened, verified-fixed, and regressed findings.
 - Issues commented on, reopened, or closed (with URLs).
