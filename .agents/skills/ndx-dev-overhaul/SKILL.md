@@ -22,8 +22,9 @@ Do **not** blindly polish or rewrite a legacy codebase before questioning whethe
 
 ## 1. Run `ndx-dev-normalize` first
 
-1. Execute the full **`ndx-dev-normalize`** skill on the target repository first (checking `ndx-au/ndx-dev-template` for updates, removing competing context-engineering frameworks while preserving project facts, installing `ndx-au/dotProgress`, ensuring all NDX skills are available globally or locally, and verifying agent adoption).
-2. If normalization stops on an upstream/access blocker, surface that blocker to the user before continuing.
+1. Prepare a dedicated overhaul branch before editing, following the target repository's branch policy. Use a separate worktree if needed to preserve existing changes or respect active ownership. Revalidate the selected map and output paths there.
+2. Execute **`ndx-dev-normalize`** on the overhaul branch and pass the exact `map:<path>` selector when present. Tell normalization that overhaul owns publication. Use the verified normalization revision as the starting point for the audit.
+3. If normalization stops on an upstream or access blocker, surface that blocker to the user before continuing.
 
 ## 2. Comprehensive technical and codebase audit
 
@@ -47,7 +48,7 @@ Step outside the repo and evaluate the project honestly against the wider ecosys
    - **Capability & quality gaps:** Missing features, reliability/observability/security holes, or UX/DX friction separating the current repo from a genuinely strong product.
    - **Low-hanging fruit:** Rank the top high-impact, low-effort improvements (quick wins that deliver disproportionate value first).
 
-## 4. Publish the audit report and record `dotProgress`
+## 4. Write the audit report and record `dotProgress`
 
 1. Write (or update) **`docs/overhaul-audit.md`** at the audited revision using this structure:
 
@@ -77,7 +78,8 @@ Candid, opinionated assessment of viability, core differentiator (or lack thereo
 - Logical milestone/phase groupings if the user chooses to invest.
 ```
 
-2. Append one General `dotProgress` entry (`.progress/general/G######.overhaul-audit.md`) linking `docs/overhaul-audit.md` and summarizing the verdict, key required fixes, external research outcome, and top low-hanging fruit.
+2. Append one General `dotProgress` entry (`.progress/general/G######.overhaul-audit.md`) linking `docs/overhaul-audit.md` and recording the normalization findings, verdict, key required fixes, external research outcome, and top low-hanging fruit.
+3. Overhaul owns publication of the combined work. Use signed agent commits for audit changes and follow the target repository's publication policy. When authorized to publish, use one PR for the overhaul branch covering normalization and the audit. If publication is unauthorized, unavailable, or fails, retain the local branch and report its revision and publication status. Preserve the roadmap decision in the next step regardless of publication status.
 
 ## 5. Ask the user before touching the roadmap
 

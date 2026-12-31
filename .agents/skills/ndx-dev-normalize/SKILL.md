@@ -26,10 +26,16 @@ Authoritative upstream sources:
 
 Before changing any file in the target repository:
 
-1. Verify `gh` / git identity (confirm the configured repository agent GitHub CLI identity and never fall back to a personal account).
+1. Verify the configured Git agent identity and signing settings. Before using authenticated GitHub operations, verify the configured agent GitHub identity. Use anonymous Git access for the upstream check when agent GitHub authentication is unavailable and the upstream is publicly accessible.
 2. Query the latest commit on `ndx-au/ndx-dev-template` (`main`), for example via `gh api repos/ndx-au/ndx-dev-template/commits/main` or `git ls-remote https://github.com/ndx-au/ndx-dev-template.git refs/heads/main`.
 3. Fetch the latest upstream template into a temporary directory (or fast-forward a local mirror only if the user owns it; prefer a clean shallow temp clone `git clone --depth 1 https://github.com/ndx-au/ndx-dev-template.git <tmp>` so no sibling checkout is disturbed). Record the exact template commit SHA and `dotProgress` upstream revision referenced by the template.
 4. If GitHub is unreachable, **stop and report** that upstream update verification failed rather than silently normalizing from stale files (proceed with a local fallback only on explicit user approval).
+
+### Prepare the normalization branch
+
+- For a standalone run, create a dedicated branch before editing. Use the base required by the target repository's policy or specified by the user. Use a separate worktree when needed to preserve existing changes or respect active ownership. Revalidate the selected map and its output paths in the branch worktree.
+- When invoked by `ndx-dev-overhaul`, use the parent workflow's branch and worktree. The parent owns publication.
+- Proceed without a routine confirmation. Ask when a decision is needed to continue safely, such as an ambiguous target repository or a legacy file whose project facts cannot be confidently preserved before removal.
 
 ## 2. Inventory and strip competing context-engineering frameworks
 
@@ -43,7 +49,7 @@ Search the target repository for existing agent rules, prompt scaffolds, and com
 
 1. Extract genuine **project-specific technical facts** from legacy files before removing competing directives: architecture boundaries, tech stack, build/test/lint commands, environment/deploy footguns, security invariants, `NDX_REPO_STATUS` markers, ADRs (`docs/decisions/`), and product requirements (`PRD.md` or equivalent).
 2. Remove competing context-engineering workflow directives, duplicate harness rule files, and obsolete agent memory/task-tracker files so agents receive **one** unambiguous process authority (`AGENTS.md`).
-3. Never delete product source code, real ADRs, user documentation, or existing committed `.progress/` entries. If an obsolete planning/changelog file holds useful project history, distill key facts into the normalization `dotProgress` entry before removing the obsolete scaffold.
+3. Preserve product source code, real ADRs, user documentation, and existing `.progress/` entries. The `dotProgress` installation below handles any verified, unchanged entries inherited from the official template. If an obsolete planning/changelog file holds useful project history, distill key facts into the normalization `dotProgress` entry before removing the obsolete scaffold.
 
 ## 3. Install `ndx-dev` and `ndx-au/dotProgress` from latest template
 
@@ -52,10 +58,10 @@ Copy canonical template assets from the verified `ndx-au/ndx-dev-template` revis
 1. **`AGENTS.md`:** Replace competing workflow rules with the latest template `AGENTS.md`. Merge preserved project-specific technical standards (build/test/lint commands, architecture/security invariants, host/deploy facts) into a clearly scoped project section. Preserve any `NDX_REPO_STATUS:` marker line directly beneath the H1 if present.
 2. **Harness pointer cleanup:** Remove competing `CLAUDE.md` / `.cursorrules` / `GEMINI.md` / `.github/copilot-instructions.md` process rules. Only keep a 1-line pointer (`Follow AGENTS.md at the repository root.`) if project tooling strictly requires that filename.
 3. **`dotProgress` (`ndx-au/dotProgress`):**
-   - Install `.progress/README.md`, `.progress/LICENSE`, `.progress/milestone/.gitkeep`, `.progress/general/.gitkeep`, `.progress/fixes/.gitkeep`.
-   - Install `.claude/rules/dotprogress.md` and `.claude/skills/dotprogress/SKILL.md`.
-   - Confirm `.progress/` is **not** ignored in `.gitignore`.
-   - If `.progress/` already has committed entries, leave every existing entry untouched (immutable) and continue its highest counter.
+   - Run `python3 <verified-template-checkout>/scripts/init-progress.py --target <target-worktree>` using the official checkout fetched in step 1. Bootstrap installs missing assets from `.progress-init/` without copying template development entries. For a mapped run, pass `--map <path>` using the resolved selector path and preserve every existing entry there.
+   - For a downstream root log, add `--remove-template-history` when the target's history establishes that the matching entries were inherited from the official template. The helper removes only clean, tracked entries matching the verified upstream paths and contents. Preserve project-authored, modified, and uncertain entries, and continue from the highest retained entry for each counter.
+   - For repository-wide normalization, install `.claude/rules/dotprogress.md` and `.claude/skills/dotprogress/SKILL.md`.
+   - Confirm the scoped `.progress/` is **not** ignored in `.gitignore`.
 4. **GitHub templates & CI:**
    - Install `.github/ISSUE_TEMPLATE/workslice.md`.
    - Preserve existing working CI workflows; install `.github/workflows/ci.yml` only if no conflicting `ci.yml` exists (defaulting to ephemeral GitHub-hosted runners such as `ubuntu-latest`; private repositories opting into private or self-hosted runners configure them separately).
@@ -79,6 +85,12 @@ Run an explicit verification pass before finishing:
 2. **Completeness check:** Verify `AGENTS.md`, `.progress/README.md`, `.progress/LICENSE`, `.claude/rules/dotprogress.md`, `.claude/skills/dotprogress/SKILL.md`, `.github/ISSUE_TEMPLATE/workslice.md`, `ROADMAP.md`, and all relative markdown links resolve cleanly, and `git check-ignore .progress/` returns no match.
 3. **Skill resolution check:** Confirm every template workflow skill has a readable `SKILL.md` either globally or under `.agents/skills/`.
 4. **Adoption sanity check:** Verify that a fresh agent reading `README.md` → `AGENTS.md` → `ROADMAP.md` → `.progress/README.md` receives one coherent workflow with zero contradictory instructions.
-5. **Record one `dotProgress` General entry:** Scan `.progress/general/G*.md` and append the next `G######.normalize-ndx-dev-workflow.md` recording the exact `ndx-au/ndx-dev-template` SHA, removed frameworks/files, preserved project facts, global vs repo-local skill coverage, and adoption check results.
+5. **Record `dotProgress`:** For a standalone run, scan the scoped `.progress/general/G*.md` after bootstrap and append the next `G######.normalize-ndx-dev-workflow.md`. When invoked by `ndx-dev-overhaul`, pass the findings to the parent for its session entry. Record the exact `ndx-au/ndx-dev-template` SHA, any removed inherited entries and their provenance, removed frameworks and files, preserved project facts, global and repo-local skill coverage, and adoption check results.
 
-Report the upstream template SHA, removed directives, preserved facts, `dotProgress` + skill installation status, adoption verification outcome, and next step (commit/publish per repo policy or proceed to `ndx-dev-overhaul` / roadmap planning).
+## 6. Commit and hand off or open a PR
+
+1. After verification passes, stage only normalization-owned paths and commit any changes with the configured agent identity and signature. Verify the commit identity and signature.
+2. For a standalone run with changes, push the branch and open a PR against the target repository's intended base when the user or applicable repository policy authorizes publication. Summarize the migration, preserved project facts and verification in the PR. Follow the repository's review and infrastructure rules. If publication is unauthorized, unavailable, or fails, retain the local commit and report the branch, revision and publication status.
+3. When invoked by `ndx-dev-overhaul`, return the normalization findings and revision to the parent on its branch for the audit and any later publication.
+
+Report the upstream template SHA, removed directives, preserved facts, `dotProgress` and skill installation status, adoption verification outcome, branch and revision, and PR link or publication status where applicable.
